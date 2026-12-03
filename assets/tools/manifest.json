@@ -1,0 +1,26 @@
+{
+  "size": 768,
+  "tools": {
+    "chisel": {"file": "chisel.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [88, 63, 707, 680]},
+    "woodchisel": {"file": "woodchisel.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [121, 90, 678, 647]},
+    "nail": {"file": "nail.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [153, 62, 706, 615]},
+    "knife": {"file": "knife.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [154, 91, 678, 614]},
+    "brush": {"file": "brush.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [126, 93, 675, 642]},
+    "wetbrush": {"file": "wetbrush.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [148, 94, 674, 620]},
+    "blower": {"file": "blower.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [143, 77, 691, 625]},
+    "water": {"file": "water.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [130, 174, 594, 638]},
+    "dropper": {"file": "dropper.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [151, 85, 683, 617]},
+    "drill": {"file": "drill.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [147, 79, 689, 621]},
+    "wirebrush": {"file": "wirebrush.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [25, 148, 620, 743]},
+    "hammer": {"file": "hammer.webp", "pivot": [230, 560], "angleDeg": 0, "bbox": [132, 259, 709, 561]},
+    "sponge": {"file": "sponge.webp", "pivot": [384, 384], "angleDeg": 0, "bbox": [174, 237, 593, 533]},
+    "dualpick": {"file": "dualpick.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [134, 83, 686, 634]},
+    "dualpick_brush": {"file": "dualpick_brush.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [125, 79, 689, 643]},
+    "hand": {"file": "hand.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [132, 0, 768, 624]},
+    "toothbrush": {"file": "toothbrush.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [57, 89, 679, 710]},
+    "ultrasonic": {"file": "ultrasonic.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [151, 95, 673, 616], "led": [319, 449]},
+    "airscribe": {"file": "airscribe.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [153, 44, 708, 615]},
+    "steamer": {"file": "steamer.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [150, 88, 680, 618], "led": [530, 238]},
+    "laser": {"file": "laser.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [145, 104, 676, 623]}
+  }
+}

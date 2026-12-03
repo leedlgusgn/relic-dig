@@ -1,0 +1,628 @@
+{
+  "version": 1,
+  "note": "event:tool:mat 키. 확장자 없는 file 은 formats 중 브라우저가 재생할 수 있는 첫 형식을 붙인다. 출처는 licenses/sfx.md.",
+  "formats": [
+    "ogg",
+    "m4a"
+  ],
+  "base": "./",
+  "samples": {
+    "strike:chisel:*": [
+      {
+        "file": "strike_chisel_01",
+        "layer": "head",
+        "gain": 0.9
+      },
+      {
+        "file": "strike_chisel_02",
+        "layer": "head",
+        "gain": 0.9
+      },
+      {
+        "file": "strike_chisel_03",
+        "layer": "head",
+        "gain": 0.9
+      },
+      {
+        "file": "strike_chisel_04",
+        "layer": "head",
+        "gain": 0.9
+      },
+      {
+        "file": "strike_chisel_05",
+        "layer": "head",
+        "gain": 0.9
+      },
+      {
+        "file": "strike_chisel_06",
+        "layer": "head",
+        "gain": 0.9
+      },
+      {
+        "file": "strike_chisel_07",
+        "layer": "head",
+        "gain": 0.9
+      },
+      {
+        "file": "strike_chisel_08",
+        "layer": "head",
+        "gain": 0.9
+      }
+    ],
+    "strike:woodchisel:*": [
+      {
+        "file": "strike_wood_01",
+        "layer": "head",
+        "gain": 0.85
+      },
+      {
+        "file": "strike_wood_02",
+        "layer": "head",
+        "gain": 0.85
+      },
+      {
+        "file": "strike_wood_03",
+        "layer": "head",
+        "gain": 0.85
+      },
+      {
+        "file": "strike_wood_04",
+        "layer": "head",
+        "gain": 0.85
+      },
+      {
+        "file": "strike_wood_05",
+        "layer": "head",
+        "gain": 0.85
+      },
+      {
+        "file": "strike_wood_06",
+        "layer": "head",
+        "gain": 0.85
+      },
+      {
+        "file": "strike_wood_07",
+        "layer": "head",
+        "gain": 0.85
+      },
+      {
+        "file": "strike_wood_08",
+        "layer": "head",
+        "gain": 0.85
+      }
+    ],
+    "strike:hammer:*": [
+      {
+        "file": "strike_wood_01",
+        "layer": "head",
+        "gain": 1,
+        "pitch": 0.8
+      },
+      {
+        "file": "strike_wood_02",
+        "layer": "head",
+        "gain": 1,
+        "pitch": 0.8
+      },
+      {
+        "file": "strike_wood_03",
+        "layer": "head",
+        "gain": 1,
+        "pitch": 0.8
+      },
+      {
+        "file": "strike_wood_04",
+        "layer": "head",
+        "gain": 1,
+        "pitch": 0.8
+      },
+      {
+        "file": "strike_wood_05",
+        "layer": "head",
+        "gain": 1,
+        "pitch": 0.8
+      },
+      {
+        "file": "strike_wood_06",
+        "layer": "head",
+        "gain": 1,
+        "pitch": 0.8
+      },
+      {
+        "file": "strike_wood_07",
+        "layer": "head",
+        "gain": 1,
+        "pitch": 0.8
+      },
+      {
+        "file": "strike_wood_08",
+        "layer": "head",
+        "gain": 1,
+        "pitch": 0.8
+      }
+    ],
+    "strike:nail:*": [
+      {
+        "file": "strike_nail_01",
+        "layer": "head",
+        "gain": 0.6
+      },
+      {
+        "file": "strike_nail_02",
+        "layer": "head",
+        "gain": 0.6
+      },
+      {
+        "file": "strike_nail_03",
+        "layer": "head",
+        "gain": 0.6
+      },
+      {
+        "file": "strike_nail_04",
+        "layer": "head",
+        "gain": 0.6
+      },
+      {
+        "file": "strike_nail_05",
+        "layer": "head",
+        "gain": 0.6
+      },
+      {
+        "file": "strike_nail_06",
+        "layer": "head",
+        "gain": 0.6
+      }
+    ],
+    "strike:chisel:stone": [
+      {
+        "file": "strike_stone_01",
+        "layer": "mix",
+        "gain": 0.9
+      },
+      {
+        "file": "strike_stone_02",
+        "layer": "mix",
+        "gain": 0.9
+      },
+      {
+        "file": "strike_stone_03",
+        "layer": "mix",
+        "gain": 0.9
+      },
+      {
+        "file": "strike_stone_04",
+        "layer": "mix",
+        "gain": 0.9
+      },
+      {
+        "file": "strike_stone_05",
+        "layer": "mix",
+        "gain": 0.9
+      },
+      {
+        "file": "strike_stone_06",
+        "layer": "mix",
+        "gain": 0.9
+      }
+    ],
+    "crumble:*:plaster": [
+      {
+        "file": "crumble_debris_01",
+        "randomOffset": true,
+        "layer": "chunks",
+        "gain": 0.9,
+        "rate": 0.12
+      }
+    ],
+    "crumble:*:softplaster": [
+      {
+        "file": "crumble_debris_01",
+        "randomOffset": true,
+        "layer": "chunks",
+        "gain": 0.75,
+        "pitch": 0.88,
+        "rate": 0.12
+      }
+    ],
+    "crumble:*:stone": [
+      {
+        "file": "crumble_pebbles_01",
+        "randomOffset": true,
+        "layer": "chunks",
+        "gain": 0.7,
+        "rate": 0.12
+      }
+    ],
+    "crumble:*:sandstone": [
+      {
+        "file": "crumble_stone_01",
+        "randomOffset": true,
+        "layer": "chunks",
+        "gain": 0.8,
+        "rate": 0.12
+      }
+    ],
+    "crumble:*:sand": [
+      {
+        "file": "crumble_sand_01",
+        "randomOffset": true,
+        "gain": 0.8,
+        "rate": 0.12
+      },
+      {
+        "file": "crumble_sand_02",
+        "randomOffset": true,
+        "gain": 0.8,
+        "rate": 0.12
+      }
+    ],
+    "crumble:*:soil": [
+      {
+        "file": "crumble_soil_01",
+        "randomOffset": true,
+        "layer": "chunks",
+        "gain": 0.8,
+        "rate": 0.12
+      },
+      {
+        "file": "crumble_soil_02",
+        "randomOffset": true,
+        "layer": "chunks",
+        "gain": 0.8,
+        "rate": 0.12
+      }
+    ],
+    "brushstroke:*:*": [
+      {
+        "file": "brush_stroke_01",
+        "gain": 0.8,
+        "rate": 0.1
+      },
+      {
+        "file": "brush_stroke_02",
+        "gain": 0.8,
+        "rate": 0.1
+      },
+      {
+        "file": "brush_stroke_03",
+        "gain": 0.8,
+        "rate": 0.1
+      },
+      {
+        "file": "brush_stroke_04",
+        "gain": 0.8,
+        "rate": 0.1
+      },
+      {
+        "file": "brush_stroke_05",
+        "gain": 0.8,
+        "rate": 0.1
+      },
+      {
+        "file": "brush_stroke_06",
+        "gain": 0.8,
+        "rate": 0.1
+      },
+      {
+        "file": "brush_stroke_07",
+        "gain": 0.8,
+        "rate": 0.1
+      },
+      {
+        "file": "brush_stroke_08",
+        "gain": 0.8,
+        "rate": 0.1
+      }
+    ],
+    "puff:blower:*": [
+      {
+        "file": "puff_01",
+        "gain": 1,
+        "rate": 0.14
+      }
+    ],
+    "wire:*:*": [
+      {
+        "file": "wire_loop_01",
+        "gain": 0.9,
+        "synth": 0.35
+      }
+    ]
+  },
+  "ambience": {
+    "room": "amb_room",
+    "wind": "amb_wind",
+    "cave": "amb_cave"
+  },
+  "lazy": {
+    "scrape:stone": [
+      {
+        "file": "rec_scrape_stone_01",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_stone_02",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_stone_03",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_stone_04",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_stone_05",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_stone_06",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_stone_07",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_stone_08",
+        "gain": 1
+      }
+    ],
+    "scrape:plaster": [
+      {
+        "file": "rec_scrape_plaster_01",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_plaster_02",
+        "gain": 1
+      }
+    ],
+    "scrape:gravel": [
+      {
+        "file": "rec_scrape_gravel_01",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_gravel_02",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_gravel_03",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_gravel_04",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_gravel_05",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_gravel_06",
+        "gain": 1
+      }
+    ],
+    "scrape:sand": [
+      {
+        "file": "rec_scrape_sand_01",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_sand_02",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_sand_03",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_sand_04",
+        "gain": 1
+      }
+    ],
+    "scrape:sandwet": [
+      {
+        "file": "rec_scrape_sandwet_01",
+        "gain": 1
+      }
+    ],
+    "scrape:soil": [
+      {
+        "file": "rec_scrape_soil_01",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_soil_02",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_soil_03",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_soil_04",
+        "gain": 1
+      }
+    ],
+    "scrape:rust": [
+      {
+        "file": "rec_scrape_rust_01",
+        "gain": 1
+      },
+      {
+        "file": "rec_scrape_rust_02",
+        "gain": 1
+      }
+    ],
+    "scrape:metal": [
+      {
+        "file": "rec_scrape_metal_01",
+        "gain": 1
+      }
+    ],
+    "thud:soil": [
+      {
+        "file": "rec_thud_soil_01",
+        "gain": 1
+      },
+      {
+        "file": "rec_thud_soil_02",
+        "gain": 1
+      },
+      {
+        "file": "rec_thud_soil_03",
+        "gain": 1
+      },
+      {
+        "file": "rec_thud_soil_04",
+        "gain": 1
+      },
+      {
+        "file": "rec_thud_soil_05",
+        "gain": 1
+      },
+      {
+        "file": "rec_thud_soil_06",
+        "gain": 1
+      },
+      {
+        "file": "rec_thud_soil_07",
+        "gain": 1
+      },
+      {
+        "file": "rec_thud_soil_08",
+        "gain": 1
+      }
+    ],
+    "squelch:mud": [
+      {
+        "file": "rec_squelch_mud_01",
+        "gain": 1
+      },
+      {
+        "file": "rec_squelch_mud_02",
+        "gain": 1
+      }
+    ],
+    "crumble:gravel": [
+      {
+        "file": "rec_crumble_gravel_01",
+        "gain": 1
+      },
+      {
+        "file": "rec_crumble_gravel_02",
+        "gain": 1
+      },
+      {
+        "file": "rec_crumble_gravel_03",
+        "gain": 1
+      },
+      {
+        "file": "rec_crumble_gravel_04",
+        "gain": 1
+      },
+      {
+        "file": "rec_crumble_gravel_05",
+        "gain": 1
+      },
+      {
+        "file": "rec_crumble_gravel_06",
+        "gain": 1
+      },
+      {
+        "file": "rec_crumble_gravel_07",
+        "gain": 1
+      }
+    ],
+    "crumble:stone": [
+      {
+        "file": "rec_crumble_stone_01",
+        "gain": 1
+      }
+    ],
+    "crumble:sand": [
+      {
+        "file": "rec_crumble_sand_01",
+        "gain": 1
+      },
+      {
+        "file": "rec_crumble_sand_02",
+        "gain": 1
+      },
+      {
+        "file": "rec_crumble_sand_03",
+        "gain": 1
+      },
+      {
+        "file": "rec_crumble_sand_04",
+        "gain": 1
+      },
+      {
+        "file": "rec_crumble_sand_05",
+        "gain": 1
+      }
+    ],
+    "tap:ceramic": [
+      {
+        "file": "rec_tap_ceramic_01",
+        "gain": 1
+      },
+      {
+        "file": "rec_tap_ceramic_02",
+        "gain": 1
+      },
+      {
+        "file": "rec_tap_ceramic_03",
+        "gain": 1
+      },
+      {
+        "file": "rec_tap_ceramic_04",
+        "gain": 1
+      },
+      {
+        "file": "rec_tap_ceramic_05",
+        "gain": 1
+      },
+      {
+        "file": "rec_tap_ceramic_06",
+        "gain": 1
+      },
+      {
+        "file": "rec_tap_ceramic_07",
+        "gain": 1
+      },
+      {
+        "file": "rec_tap_ceramic_08",
+        "gain": 1
+      }
+    ],
+    "tap:gem": [
+      {
+        "file": "rec_tap_gem_01",
+        "gain": 1
+      }
+    ],
+    "drill:motor": [
+      {
+        "file": "rec_drill_motor_01",
+        "gain": 1
+      },
+      {
+        "file": "rec_drill_motor_02",
+        "gain": 1
+      },
+      {
+        "file": "rec_drill_motor_03",
+        "gain": 1
+      },
+      {
+        "file": "rec_drill_motor_04",
+        "gain": 1
+      }
+    ]
+  },
+  "lazyNote": "실제 녹음 조각 묶음(2026-12-03). 게임을 열 때 받지 않고, 그 묶음을 처음 쓸 때 js/audio.js 가 파일을 받는다. 출처는 licenses/sfx.md."
+}

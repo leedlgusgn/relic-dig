@@ -1,0 +1,695 @@
+@charset "utf-8";
+/* ==========================================================================
+   이름 정하기 #modal-name · 내 기록 #modal-records (CONTRACTS §5 '이름·내 기록', UI/UX부 2026-12-02)
+   모달 표준(css/modal.css)의 골격 그대로: 패널 그림 · 제목 판 · (닫기 원) · 본문 · 버튼.
+   엔진이 hidden 을 토글하고 슬롯을 채운다. 기록 줄은 <template id="tpl-record-row"> 복제.
+   ========================================================================== */
+
+/* 겹침: 상점·도감·설정·기록(62) < 이름(68 — 기록 창에서 '이름 바꾸기'로 열 때 위에) */
+#modal-records { z-index: 62; }
+#modal-name { z-index: 68; }
+
+/* ---------- 이름 정하기 ---------- */
+.name-input {
+  box-sizing: border-box;
+  width: min(100%, 15em);
+  height: 54px;
+  margin: var(--m-gap) 0 0;
+  padding: 0 14px;
+  border: 1.5px solid rgba(120, 72, 30, 0.35);   /* 검은 테 대신 연한 갈색 (사용자 지시 2026-12-02) */
+  border-radius: 14px;
+  background: #fff8ea;
+  box-shadow: inset 0 3px 0 rgba(58, 23, 4, 0.12);
+  color: var(--text);
+  font-family: var(--font-title);
+  font-size: 1.375rem;                    /* 16px 이상이어야 휴대폰이 입력할 때 화면을 확대하지 않는다 */
+  font-weight: var(--fw-title);
+  text-align: center;
+  -webkit-user-select: text;
+  user-select: text;
+  caret-color: var(--c-gold-500, #c86a14);
+}
+.name-input::placeholder { color: rgba(58, 23, 4, 0.38); }
+.name-input:focus { outline: none; border-color: var(--c-gold-500, #c86a14); }
+.name-input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.name-hint { margin-top: 6px; }
+
+/* 휴대폰: 화면 키보드가 아래 절반을 덮는다 → 카드를 위쪽에 둔다 */
+@media (orientation: portrait) and (max-width: 599px) {
+  #modal-name { place-items: start center; }
+  #modal-name .modal__card { margin-top: max(7vh, 12px); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #modal-name { place-items: start center; }
+}
+
+/* ---------- 내 기록 ---------- */
+#modal-records { --m-w: min(540px, 100%); }
+
+.records-head {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+}
+
+/* 이름 + 연필(이름 바꾸기) */
+.records-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.records-name__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#btn-name-edit { flex: none; }
+:root[data-frames="on"] #btn-name-edit .icon { width: 18px; height: 18px; }
+.icon-edit { -webkit-mask-image: url("../assets/ui/icon-edit.svg"); mask-image: url("../assets/ui/icon-edit.svg"); }
+
+/* 누적 발굴 수: 크게 */
+.records-total {
+  display: grid;
+  justify-items: center;
+  margin-top: var(--m-gap-in);
+}
+.records-total__num {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-title);
+  font-size: clamp(2.25rem, 1.6rem + 2.4vh, 3rem);
+  font-weight: var(--fw-title);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.records-total__label { margin: 4px 0 0; }
+
+/* 표: 열 제목 한 줄 + 줄들. 좁으면(카드 안쪽 360px 미만) 줄마다 두 줄 카드 */
+.records-table {
+  container-type: inline-size;
+  width: 100%;
+  margin-top: var(--m-gap);
+}
+.records-cols,
+.record-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.6em 4.2em 3.8em;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+.records-cols {
+  margin: 0 0 4px;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--modal-sub);
+  font-weight: var(--fw-strong);
+  line-height: 1.2;
+}
+.records-cols > :not(:first-child),
+.record-row__cell { text-align: center; }
+
+.records-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.record-row {
+  min-height: 48px;
+  padding-block: 8px;
+  border: 2px solid rgba(58, 23, 4, 0.22);
+  border-radius: 12px;
+  background: rgba(255, 246, 226, 0.72);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--modal-sub);
+  line-height: 1.25;
+}
+.record-row__kit {
+  min-width: 0;
+  font-family: var(--font-title);
+  font-weight: var(--fw-title);
+  word-break: keep-all;
+  overflow-wrap: normal;
+  text-wrap: balance;
+}
+.record-row__cell {
+  display: grid;
+  justify-items: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-strong);
+  white-space: nowrap;
+}
+.record-row__lab { display: none; }   /* 표 모양에서는 열 제목이 대신한다 */
+
+/* 기록이 없으면 열 제목을 숨기고 한 줄 안내 */
+.records-empty { display: none; margin: var(--m-gap-in) 0 0; text-align: center; }
+.records-table:has(.records-list:empty) .records-cols { display: none; }
+.records-table:has(.records-list:empty) .records-empty { display: block; }
+
+@container (max-width: 360px) {
+  .records-cols { display: none; }
+  .record-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas: "kit kit kit" "time pres clears";
+    row-gap: 6px;
+    padding: 8px 10px;
+  }
+  .record-row__kit { grid-area: kit; text-align: center; }
+  .record-row__time { grid-area: time; }
+  .record-row__pres { grid-area: pres; }
+  .record-row__clears { grid-area: clears; }
+  .record-row__lab {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: var(--fw-body);
+    line-height: 1.2;
+  }
+}
+
+/* ==========================================================================
+   랭킹 #modal-ranking (CONTRACTS §5 '랭킹 창', 사용자 지시 2026-12-02)
+   위: 내 칸(아이디 크게 + 이름 바꾸기, 내 순위, 내 점수) — 고정. 아래: 순위 목록만 스크롤.
+   줄: 순위 · 아이디 · 발굴 수 · 시간. 1~10위(data-top) 밝은 판·굵게, 1~3위(data-medal) 금·은·동 원판, 내 줄(data-me) 주황 테.
+   10위 아래 '랭킹 더보기' 버튼, 목록 끝 #ranking-sentinel(불러오는 중 / data-end="true" 면 마지막).
+   ========================================================================== */
+#modal-ranking { z-index: 62; --m-w: min(560px, 100%); }
+#modal-ranking .modal__card { height: min(100%, 760px); }
+#modal-ranking .modal__body { overflow: hidden; align-items: stretch; }
+
+/* 내 칸 */
+.ranking-me {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "rank name edit" "rank score score";
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 2px;
+  padding: 10px 12px;
+  border: 2.5px solid var(--c-gold-500, #c86a14);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fff3d6 0%, #fde3b0 100%);
+  box-shadow: 0 3px 0 rgba(58, 23, 4, 0.25);
+}
+.ranking-me__rank {
+  grid-area: rank;
+  min-width: 3.2em;
+  margin: 0;
+  color: var(--c-gold-700, #8a4208);
+  font-family: var(--font-title);
+  font-size: clamp(1.5rem, 1.2rem + 1.2vh, 2rem);
+  font-weight: var(--fw-title);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: center;
+}
+.ranking-me__name {
+  grid-area: name;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-size: clamp(1.125rem, 1rem + 0.6vh, 1.375rem);
+}
+.ranking-me #btn-name-edit { grid-area: edit; }
+.ranking-me__score {
+  grid-area: score;
+  margin: 0;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 열 제목 + 목록(스크롤) */
+.ranking-cols,
+.rank-row {
+  display: grid;
+  grid-template-columns: 2.6em minmax(0, 1fr) 4.2em 5.6em;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+.ranking-cols {
+  flex: none;
+  margin: var(--m-gap) 0 4px;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--modal-sub);
+  font-weight: var(--fw-strong);
+  line-height: 1.2;
+}
+.ranking-cols > :nth-child(n + 3),
+.rank-row__num { text-align: center; }
+
+.ranking-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  padding: 2px 2px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(58, 23, 4, 0.35) transparent;
+}
+.ranking-list {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rank-row {
+  min-height: 44px;
+  padding-block: 6px;
+  border: 2px solid rgba(58, 23, 4, 0.1);
+  border-radius: 12px;
+  background: rgba(58, 23, 4, 0.04);       /* 11위부터: 판 없이 옅은 줄 */
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--modal-sub);
+  line-height: 1.2;
+}
+.rank-row__rank {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  min-width: 2em;
+  height: 2em;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-strong);
+}
+.ranking-cols > :nth-child(2) { text-align: left; }
+.rank-row__name {
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rank-row__num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 1~10위: 밝은 판, 굵게 */
+.rank-row[data-top="true"] {
+  border-color: rgba(58, 23, 4, 0.32);
+  background: #fffaf0;
+  box-shadow: 0 2px 0 rgba(58, 23, 4, 0.18);
+  font-weight: var(--fw-strong);
+}
+.rank-row[data-top="true"] .rank-row__name {
+  font-family: var(--font-title);
+  font-weight: var(--fw-title);
+}
+
+/* 1~3위: 순위 숫자가 금·은·동 원판 위에 */
+.rank-row[data-medal] .rank-row__rank {
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  color: #3a1a08;
+  font-family: var(--font-title);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 2px 0 rgba(58, 23, 4, 0.35);
+}
+.rank-row[data-medal="gold"] .rank-row__rank   { background: radial-gradient(circle at 35% 30%, #fff2b8 0%, #f4c64a 45%, #c8901c 100%); }
+.rank-row[data-medal="silver"] .rank-row__rank { background: radial-gradient(circle at 35% 30%, #ffffff 0%, #cfd5da 45%, #8e979e 100%); }
+.rank-row[data-medal="bronze"] .rank-row__rank { background: radial-gradient(circle at 35% 30%, #ffd9b0 0%, #d08a4e 45%, #8f5226 100%); }
+
+/* 내 줄: 주황 테 */
+/* (2026-12-03 사용자: 내 순위는 맨 위 내 칸에 있으니 목록의 내 줄은 강조하지 않는다) 주황 테 규칙 삭제 */
+
+/* 랭킹 더보기 + 끝 표시 */
+#btn-ranking-more {
+  --btn-h: var(--m-btn);
+  display: flex;
+  margin: 10px auto 0;
+  font-size: var(--modal-key);
+}
+#btn-ranking-more[hidden] { display: none; }
+.ranking-sentinel {
+  min-height: 40px;
+  margin: 6px 0 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--modal-sub);
+}
+.ranking-sentinel__end { display: none; }
+.ranking-sentinel[data-end="true"] .ranking-sentinel__loading { display: none; }
+.ranking-sentinel[data-end="true"] .ranking-sentinel__end { display: inline; }
+.ranking-sentinel[hidden] { display: none; }
+
+/* 휴대폰: 열 폭을 줄이고 시간 칸을 좁게 */
+@media (max-width: 420px) {
+  .ranking-cols,
+  .rank-row { grid-template-columns: 2.2em minmax(0, 1fr) 3.4em 4.8em; gap: 6px; padding: 0 8px; }
+  .rank-row { padding-block: 5px; }
+}
+
+/* ---------- 마무리 (2026-12-02 총괄 지적) ---------- */
+/* 순위는 한 줄: 세 자리+'위'("166위", "#166")까지 칸에 들어가게 칸을 넓히고 줄바꿈 금지. 내 칸의 큰 순위도 네 자리까지 한 줄 */
+.ranking-cols,
+.rank-row { grid-template-columns: 3.6em minmax(0, 1fr) 4.2em 5.6em; }
+.rank-row__rank { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ranking-me__rank { white-space: nowrap; min-width: 0; }
+@media (max-width: 420px) {
+  .ranking-cols,
+  .rank-row { grid-template-columns: 3.2em minmax(0, 1fr) 3.2em 4.8em; }
+  .rank-row__rank { font-size: 0.92em; }
+}
+
+/* 빈 랭킹: 엔진이 #ranking-list[data-empty="true"] — 열 제목·더보기·끝 표시는 숨기고 안내 한 줄 */
+.ranking-empty { display: none; margin: var(--m-gap) 8px 0; text-align: center; }
+.ranking-list[data-empty="true"] ~ .ranking-empty { display: block; }
+.ranking-list[data-empty="true"] ~ #btn-ranking-more,
+.ranking-list[data-empty="true"] ~ .ranking-sentinel { display: none; }
+#modal-ranking .modal__body:has(.ranking-list[data-empty="true"]) .ranking-cols { visibility: hidden; }
+
+/* 휴대폰 가로(낮은 화면): 내 칸을 한 줄로 [순위 · 아이디 · 점수 · 연필], 열 제목·줄을 얇게 → 목록이 5줄 이상 보이게 */
+@media (orientation: landscape) and (max-height: 520px) {
+  #modal-ranking .modal__card { height: 100%; }
+  .ranking-me {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "rank name score edit";
+    padding: 3px 8px;
+    border-width: 2px;
+    border-radius: 12px;
+    box-shadow: 0 2px 0 rgba(58, 23, 4, 0.25);
+  }
+  .ranking-me__rank { font-size: 1.25rem; min-width: 2.4em; }
+  .ranking-me__name { font-size: 1rem; }
+  .ranking-me__score { white-space: nowrap; }
+  .ranking-cols { margin: 6px 0 2px; }
+  .rank-row { min-height: 30px; padding-block: 3px; }
+  .rank-row__rank { height: 1.7em; min-width: 1.7em; }
+  .ranking-list { gap: 4px; }
+}
+/* 메달: 엔진이 순위에 '위'를 붙여 넣으므로("1위") 원 대신 둥근 알약 — 글자가 원 밖으로 넘치지 않게 */
+.rank-row[data-medal] .rank-row__rank { border-radius: 999px; padding: 0 0.45em; min-width: 2em; }
+/* 휴대폰 세로: 시간("10시간 35분")이 칸을 넘었다 → 숫자 칸 글자를 조금 줄이고 시간 칸을 넓힌다 */
+@media (max-width: 420px) {
+  .ranking-cols,
+  .rank-row { grid-template-columns: 3.2em minmax(0, 1fr) 3.2em 5.2em; }
+  .rank-row__num { font-size: 0.9em; }
+}
+
+/* ---------- 사용자 지적 2026-12-02 ----------
+   (1) 1·2·3위는 줄 판 전체를 금·은·동 톤으로(테두리는 같은 계열로 조금 진하게). 순위 표시는 판 색과 겹치지 않게 단순한 테두리 알약만.
+   (2) 열 제목과 값의 정렬: 목록에만 스크롤바 자리가 생겨 폭이 달랐다 → 두 곳 모두 같은 스크롤바 자리(scrollbar-gutter: stable)를 두고,
+       제목 줄 좌우 여백 = 줄 여백 + 줄 테두리(2px) + 목록 안쪽 여백(2px). 순위·이름은 왼쪽, 발굴·시간(숫자)은 오른쪽 끝을 맞춘다.
+   (3) 이름 바꾸기: 돌 버튼 판 없이 연필 아이콘만(누르는 영역 44px 은 유지), hover·누름에 아이콘만 진해진다 */
+.rank-row[data-medal="gold"]   { background: linear-gradient(180deg, #fff4cf 0%, #fde7a4 100%); border-color: #d9a73a; }
+.rank-row[data-medal="silver"] { background: linear-gradient(180deg, #f6f7f8 0%, #e2e6e9 100%); border-color: #a6aeb5; }
+.rank-row[data-medal="bronze"] { background: linear-gradient(180deg, #fbe7d6 0%, #f1cfb2 100%); border-color: #c08458; }
+.rank-row[data-medal] .rank-row__rank {
+  border-width: 1.5px;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+}
+.rank-row[data-medal="gold"] .rank-row__rank,
+.rank-row[data-medal="silver"] .rank-row__rank,
+.rank-row[data-medal="bronze"] .rank-row__rank { background: rgba(255, 255, 255, 0.55); }
+.rank-row[data-medal="gold"] .rank-row__rank   { border-color: #b8861e; }
+.rank-row[data-medal="silver"] .rank-row__rank { border-color: #858e96; }
+.rank-row[data-medal="bronze"] .rank-row__rank { border-color: #9a5c30; }
+/* (2026-12-03 사용자: 내 순위는 맨 위 내 칸에 있으니 목록의 내 줄은 강조하지 않는다) 주황 테 규칙 삭제 */
+
+.ranking-scroll { scrollbar-gutter: stable; }
+.ranking-cols {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  padding: 0 16px;
+}
+.ranking-cols > :nth-child(-n + 2),
+.rank-row__rank,
+.rank-row__name { text-align: left; justify-self: stretch; }
+.rank-row__rank { place-items: center start; }
+.rank-row[data-medal] .rank-row__rank { justify-self: start; place-items: center; }
+.ranking-cols > :nth-child(n + 3),
+.rank-row__num { text-align: right; }
+@media (max-width: 420px) {
+  .ranking-cols { padding: 0 12px; }
+}
+
+#btn-name-edit.icon-btn--ink {
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  transition: color var(--dur-fast);
+}
+#btn-name-edit.icon-btn--ink .icon { width: 20px; height: 20px; }
+@media (hover: hover) {
+  #btn-name-edit.icon-btn--ink:not(:disabled):hover { background: none; color: var(--text); }
+}
+#btn-name-edit.icon-btn--ink:not(:disabled):active { background: none; color: var(--text); transform: translateY(1px); }
+
+/* (2026-12-02 사용자 지시 "1,2,3순위에 알약 디자인 빼라") 1~3위 순위 글자도 다른 줄과 같은 맨 글자. 줄 판 색만 금·은·동 */
+.rank-row[data-medal] .rank-row__rank,
+.rank-row[data-medal="gold"] .rank-row__rank,
+.rank-row[data-medal="silver"] .rank-row__rank,
+.rank-row[data-medal="bronze"] .rank-row__rank {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  min-width: 0;
+}
+
+/* (2026-12-02 사용자 "아이디 수정 아이콘 크기 너무 작은 거 아녀?") 20px → 28px. 누르는 영역 44px 그대로 */
+#btn-name-edit.icon-btn--ink .icon,
+:root[data-frames="on"] #btn-name-edit.icon-btn--ink .icon { width: 28px; height: 28px; }
+
+/* (2026-12-02 사용자 "각 섹션마다 그림자 효과 없어도 될 듯") 랭킹 창의 내 칸·순위 줄 그림자 제거. 내 줄(data-me) 표시 테만 남김 */
+#modal-ranking .ranking-me,
+#modal-ranking .rank-row,
+#modal-ranking .rank-row[data-top="true"],
+#modal-ranking .rank-row[data-medal] { box-shadow: none; }
+/* (2026-12-03 사용자: 내 순위는 맨 위 내 칸에 있으니 목록의 내 줄은 강조하지 않는다) 주황 테 규칙 삭제 */
+
+/* (2026-12-02 사용자 "발굴 부분을 시간 부분이랑 조금 더 마진 증가, 너무 붙어 있다") 발굴 칸과 시간 칸 사이에 빈 열 하나 */
+.ranking-cols,
+.rank-row { grid-template-columns: 3.6em minmax(0, 1fr) 4.2em 1.4em 5.6em; }
+.ranking-cols > :nth-child(4),
+.rank-row > :nth-child(4) { grid-column: 5; }
+@media (max-width: 420px) {
+  .ranking-cols,
+  .rank-row { grid-template-columns: 3.2em minmax(0, 1fr) 3.2em 0.8em 5.2em; }
+}
+/* (사용자 "1위 2위 3위도 텍스트 4위 부분이랑 통일") 메달 줄의 순위 글자도 4위 아래와 같은 글꼴·굵기·색 */
+.rank-row[data-medal] .rank-row__rank {
+  font-family: inherit;
+  font-weight: var(--fw-strong);
+  color: inherit;
+  font-size: inherit;
+  height: 2em;
+  justify-self: center;
+}
+@media (max-width: 420px) { .rank-row[data-medal] .rank-row__rank { font-size: 0.92em; } }
+
+/* (2026-12-02 사용자) 발굴 개수 글자 = 따뜻한 회색, 시간은 "분 초"라 칸을 넓힘, 1~3위 순위 글자 위치를 4위 아래와 같게 */
+.rank-row > .rank-row__num[data-slot="pieces"] { color: #8a7a6a; }
+.ranking-cols,
+.rank-row { grid-template-columns: 3.6em minmax(0, 1fr) 4.2em 1.4em 7em; }
+@media (max-width: 420px) {
+  .ranking-cols,
+  .rank-row { grid-template-columns: 3em minmax(0, 1fr) 3.2em 0.6em 6.2em; }
+}
+.rank-row[data-medal] .rank-row__rank { justify-self: start; }
+.rank-row .rank-row__rank { justify-self: start; }
+
+/* (2026-12-02 사용자 "스크롤바 상하단에 화살표 모양 없애기") 랭킹 목록 스크롤바의 위아래 화살표 버튼 제거 */
+/* 크롬·엣지·사파리는 표준 scrollbar-width/color 를 쓰면 ::-webkit-scrollbar 를 무시하고 화살표를 그린다 → webkit 계열에서는 표준 속성을 풀고 직접 그림 */
+@supports selector(::-webkit-scrollbar) {
+  #ranking-scroll,
+  .ranking-cols { scrollbar-width: auto; scrollbar-color: auto; }
+  #ranking-scroll::-webkit-scrollbar,
+  .ranking-cols::-webkit-scrollbar { width: 6px; height: 6px; background: transparent; }
+  #ranking-scroll::-webkit-scrollbar-thumb { background: rgba(58, 23, 4, 0.35); border-radius: 3px; }
+  .ranking-cols::-webkit-scrollbar-thumb { background: transparent; }
+  #ranking-scroll::-webkit-scrollbar-track,
+  .ranking-cols::-webkit-scrollbar-track { background: transparent; }
+  #ranking-scroll::-webkit-scrollbar-button,
+  .ranking-cols::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+}
+
+/* ---------- 내 칸 재정리 (2026-12-02 사용자 "내 순위 레이아웃 진짜 이상해, 정리가 하나도 안 돼 보임") ----------
+   1줄: 아이디 + 연필 / 2줄: 아래 목록과 똑같은 열(순위 · 이름칸 비움 · 발굴 · 시간) — 숫자가 아래 목록과 세로로 줄 맞는다.
+   카드 좌우 안쪽 여백 = 목록 줄과 같게(줄의 테두리 2px + 안쪽 12px), 오른쪽은 목록 스크롤바 자리(6px)만큼 더 */
+.ranking-me {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name edit" "row row" "score score";
+  column-gap: 8px;
+  row-gap: 4px;
+  padding: 10px 0;
+  padding-inline: 0 6px;
+}
+.ranking-me__name { grid-area: name; padding-left: 14px; }
+.ranking-me #btn-name-edit { grid-area: edit; margin-right: 2px; }
+.ranking-me__row {
+  grid-area: row;
+  display: grid;
+  grid-template-columns: 3.6em minmax(0, 1fr) 4.2em 1.4em 7em;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+}
+.ranking-me__row > :nth-child(4) { grid-column: 5; }
+.ranking-me__row[hidden] { display: none; }
+.ranking-me__row .ranking-me__rank {
+  justify-self: start;
+  min-width: 0;
+  color: var(--c-gold-700, #8a4208);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: var(--fw-strong);
+  text-align: left;
+}
+.ranking-me__row > .rank-row__num { text-align: right; font-weight: var(--fw-strong); }
+.ranking-me__row > [data-slot="my-pieces"] { color: #8a7a6a; }
+.ranking-me__score { grid-area: score; padding-left: 14px; }
+.ranking-me__score[hidden] { display: none; }
+@media (max-width: 420px) {
+  .ranking-me__row { grid-template-columns: 3em minmax(0, 1fr) 3.2em 0.6em 6.2em; padding: 0 10px; }
+  .ranking-me__name, .ranking-me__score { padding-left: 10px; }
+}
+/* 예전 grid-area: rank 가 남아 순위가 맨 끝 칸으로 밀리던 것 풀기 */
+.ranking-me__row .ranking-me__rank { grid-area: auto; grid-column: 1; }
+/* 아이디 시작선 = 아래 순위 글자 시작선, 아이디와 순위 줄 간격 좁게 (사용자 "네이밍이랑 1개 1분40초 간격 줄여야") */
+.ranking-me { row-gap: 0; }
+.ranking-me__name { padding-left: 14px; line-height: 1.15; }
+.ranking-me__score { padding-left: 14px; }
+@media (max-width: 420px) { .ranking-me__name, .ranking-me__score { padding-left: 10px; } }
+
+/* (2026-12-02 사용자 "스크롤바가 너무 붙어 있다, 순위 칸까지만 가야지 밑으로 삐죽 나오니 이상하다")
+   - '랭킹 더보기'를 스크롤 영역 밖(아래)으로 빼서 스크롤바가 순위 줄 높이까지만 보이게 (마크업 이동)
+   - 줄과 스크롤바 사이 8px 띄움. 열 제목·내 칸도 같은 만큼 오른쪽을 비워 열이 계속 맞게 */
+#modal-ranking #btn-ranking-more { flex: none; align-self: center; margin: 10px auto 0; }
+#modal-ranking #btn-ranking-more[hidden] { display: none; }
+#ranking-list { padding-right: 8px; }
+.ranking-cols { padding-right: calc(16px + 8px); }
+.ranking-me { padding-inline-end: calc(6px + 8px); }
+@media (max-width: 420px) { .ranking-cols { padding-right: calc(12px + 8px); } }
+/* 스크롤바 위아래가 첫 줄·마지막 줄보다 튀어나오지 않게: 스크롤 영역의 위아래 안쪽 여백과 목록의 위아래 바깥 여백을 0 으로 */
+.ranking-scroll { padding-top: 0; padding-bottom: 0; }
+#ranking-list { margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; }
+/* 끝 상태에서도 스크롤바가 마지막 줄 아래로 내려오지 않게: 무한 스크롤 감지용 #ranking-sentinel 은 스크롤 안에 1px 로만 두고,
+   '마지막입니다' 글자는 스크롤 밖 아래(.ranking-end-note)에 보인다 */
+#ranking-sentinel { height: 1px; min-height: 0; margin: 0; padding: 0; overflow: hidden; opacity: 0; }
+.ranking-end-note { display: none; flex: none; margin: 10px 0 0; text-align: center; }
+#modal-ranking:has(#ranking-sentinel[data-end="true"]) .ranking-end-note { display: block; }
+
+/* ---------- 내 칸 한 줄 (2026-12-02 사용자 "이름도 밑에랑 똑같은 레이아웃, 이름 오른쪽에 마진 주고 수정 아이콘") ---------- */
+.ranking-me { display: block; padding: 8px 0; padding-inline-end: 14px; }
+.ranking-me__row { display: grid; min-height: 40px; }
+.ranking-me__rank[hidden] { display: block; visibility: hidden; }
+.ranking-me__who { display: flex; align-items: center; min-width: 0; gap: 0; }
+.ranking-me__who .ranking-me__name {
+  grid-area: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+}
+.ranking-me__who #btn-name-edit { grid-area: auto; flex: none; margin: -12px 0 -12px 10px; width: 36px; height: 44px; }
+.ranking-me__who #btn-name-edit .icon,
+:root[data-frames="on"] .ranking-me__who #btn-name-edit .icon { width: 22px; height: 22px; }
+.ranking-me__score { padding: 2px 14px 0; }
+/* 열 제목 아래 간격 2배 (사용자 "순위 이름 발굴 시간 밑에 마진값 2배") */
+.ranking-cols { margin-bottom: 8px; }
+.ranking-me__who { font-family: var(--font-title); font-weight: var(--fw-title); }
+/* 내 칸 줄과 목록 줄의 열 폭을 한 곳에서 같이 정한다 (화면 크기별 규칙이 여러 번 덮어써서 몇 px 어긋나던 것) */
+.ranking-cols, .rank-row, .ranking-me__row { grid-template-columns: 3.6em minmax(0, 1fr) 4.2em 1.4em 7em; gap: 8px; }
+.ranking-me__row { padding: 0 14px; }
+@media (max-width: 420px) {
+  .ranking-cols, .rank-row, .ranking-me__row { grid-template-columns: 3em minmax(0, 1fr) 3.2em 0.6em 6.2em; gap: 6px; }
+  .ranking-me__row { padding: 0 10px; }
+}
+.ranking-me__row { font-size: var(--modal-sub); }   /* 목록 줄과 같은 글자 크기 → em 으로 정한 열 폭도 같아진다 */
+/* (사용자 "..표시 뭔데, 없어도 되잖아") 내 아이디는 말줄임(…) 없이 다 보인다. 아이디는 최대 12자라 칸에 들어간다.
+   수정 아이콘은 보이는 폭을 줄이고(누르는 영역은 위아래로 넉넉히) 아이디 바로 오른쪽에 */
+.ranking-me__who { overflow: visible; }
+.ranking-me__who .ranking-me__name { flex: none; overflow: visible; text-overflow: clip; }
+.ranking-me__who #btn-name-edit { width: 30px; margin: -12px -6px -12px 6px; }
+/* (사용자 "마진값 감소 조금만") 아이디와 수정 아이콘 사이 10px → 6px */
+.ranking-me__who #btn-name-edit { margin-left: 2px; }
+/* 휴대폰 세로: 아이디를 말줄임 없이 다 보이려면 한 줄에 다 안 들어간다 → 1줄 아이디+연필, 2줄 순위·발굴·시간(아래 목록과 같은 열) */
+@media (max-width: 420px) {
+  .ranking-me__row { row-gap: 2px; }
+  .ranking-me__row > .ranking-me__who { grid-column: 1 / -1; grid-row: 1; padding-left: 0; }
+  .ranking-me__row > .ranking-me__rank { grid-column: 1; grid-row: 2; }
+  .ranking-me__row > [data-slot="my-pieces"] { grid-column: 3; grid-row: 2; }
+  .ranking-me__row > [data-slot="my-time"] { grid-column: 5; grid-row: 2; }
+}
+/* 휴대폰 세로: 이름 칸이 너무 좁아 두세 글자만 보이던 것 → 순위·발굴·시간 칸을 좁히고 빈 열 없앰, 숫자 글자 0.86배 */
+@media (max-width: 420px) {
+  .ranking-cols, .rank-row, .ranking-me__row { grid-template-columns: 2.4em minmax(0, 1fr) 2.9em 0 5.3em; column-gap: 4px; }
+  .rank-row > .rank-row__num, .ranking-me__row > .rank-row__num, .ranking-cols > :nth-child(n + 3) { font-size: 0.86em; }
+  .rank-row, .ranking-me__row { padding-left: 8px; padding-right: 8px; }
+}
+@media (max-width: 420px) { .ranking-me__row { padding-left: 10px; padding-right: 10px; } }
+/* (사용자 "이름 길면 모바일에서는 ..으로 나오는 게 맞겠네") 휴대폰에서는 내 칸도 목록과 같은 한 줄 — 긴 아이디는 말줄임(…) */
+@media (max-width: 420px) {
+  .ranking-me__row > .ranking-me__who { grid-column: 2; grid-row: 1; }
+  .ranking-me__row > .ranking-me__rank { grid-column: 1; grid-row: 1; }
+  .ranking-me__row > [data-slot="my-pieces"] { grid-column: 3; grid-row: 1; }
+  .ranking-me__row > [data-slot="my-time"] { grid-column: 5; grid-row: 1; }
+  .ranking-me__who { overflow: hidden; }
+  .ranking-me__who .ranking-me__name { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* ---------- 보존 열 추가 (2026-12-03 사용자 "랭킹에 보존도도 넣어야") : 순위 · 이름 · 발굴 · 보존 · 시간 ---------- */
+.ranking-cols, .rank-row, .ranking-me__row { grid-template-columns: 3.6em minmax(0, 1fr) 3.8em 3.6em 7em; gap: 8px; }
+.ranking-cols > *, .rank-row > *, .ranking-me__row > * { grid-column: auto !important; grid-row: auto !important; }
+.rank-row > [data-slot="keep"], .ranking-me__row > [data-slot="my-keep"] { color: #5f7a3a; text-align: right; }
+.ranking-cols > :nth-child(n + 3) { text-align: right; }
+@media (max-width: 420px) {
+  .ranking-cols, .rank-row, .ranking-me__row { grid-template-columns: 2.4em minmax(0, 1fr) 2.6em 2.8em 5.1em; column-gap: 4px; }
+}
+
+/* ---------- 시간 열 뺌 (2026-12-03 사용자 "시간 대신 보존도") : 순위 · 이름 · 발굴 · 보존 ---------- */
+.ranking-cols, .rank-row, .ranking-me__row { grid-template-columns: 3.6em minmax(0, 1fr) 4.2em 4.6em; gap: 8px; }
+@media (max-width: 420px) {
+  .ranking-cols, .rank-row, .ranking-me__row { grid-template-columns: 2.4em minmax(0, 1fr) 3em 3.4em; column-gap: 6px; }
+}
+
+/* 보존도 소수 둘째 자리(98.37%) — 열 폭 넓힘 (2026-12-03) */
+.ranking-cols, .rank-row, .ranking-me__row { grid-template-columns: 3.6em minmax(0, 1fr) 4.2em 5.6em; }
+.rank-row > [data-slot="keep"], .ranking-me__row > [data-slot="my-keep"] { font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) {
+  .ranking-cols, .rank-row, .ranking-me__row { grid-template-columns: 2.4em minmax(0, 1fr) 2.8em 4.3em; column-gap: 6px; }
+}
+/* 보존도 글자 굵기: 미디엄 (2026-12-03 사용자) */
+.rank-row > [data-slot="keep"], .ranking-me__row > [data-slot="my-keep"] { font-weight: 500; }
+/* 보존도 글자 크기 조금 줄임 — 발굴 수와 균형 (2026-12-03 사용자) */
+.rank-row > [data-slot="keep"], .ranking-me__row > [data-slot="my-keep"] { font-size: 0.9em; }
+@media (max-width: 420px) { .rank-row > [data-slot="keep"], .ranking-me__row > [data-slot="my-keep"] { font-size: 0.82em; } }
+/* 보존도 글자 크기: 발굴 수(15px)의 0.8배 = 12px 정수 (2026-12-03 사용자) */
+.rank-row > [data-slot="keep"], .ranking-me__row > [data-slot="my-keep"] { font-size: 12px; }
+@media (max-width: 420px) { .rank-row > [data-slot="keep"], .ranking-me__row > [data-slot="my-keep"] { font-size: 11px; } }
+/* 보존도 글자 크기: 12px 는 너무 작다는 지적 → 13px (2026-12-03 사용자) */
+.rank-row > [data-slot="keep"], .ranking-me__row > [data-slot="my-keep"] { font-size: 13px; }
+@media (max-width: 420px) { .rank-row > [data-slot="keep"], .ranking-me__row > [data-slot="my-keep"] { font-size: 12px; } }

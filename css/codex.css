@@ -1,0 +1,186 @@
+@charset "utf-8";
+/* ==========================================================================
+   도감 #modal-codex (엔진부, 2026-12-02)
+   모달 표준(css/modal.css) 골격. 주인공 = 수집률 한 줄, 그 아래 키트별 유물 칸.
+   유물 칸은 도구 칸 그림(tool-slot.webp)을 쓴다. 캔 유물 = 실제 그림, 못 캔 유물 = 그 유물 모양 그대로의 그림자(물음표 없음).
+   잠긴(아직 열지 않은) 키트의 칸은 회색 돌 + 자물쇠. 엔진(js/codex.js)이 #codex-kits 를 채운다.
+   ========================================================================== */
+
+.modal--codex { --m-w: min(760px, 100%); }
+
+.codex-body { align-items: stretch; }
+
+/* ---------- 수집률 ---------- */
+.codex-total {
+  display: grid;
+  justify-items: center;
+  gap: var(--m-gap-in);
+  flex: none;
+}
+
+.codex-rate {
+  font-size: var(--modal-title);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.codex-count { font-variant-numeric: tabular-nums; }
+
+/* ---------- 키트 한 묶음 ---------- */
+.codex-kits {
+  display: grid;
+  gap: var(--m-gap);
+  margin: var(--m-gap) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.codex-kit {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding-top: var(--m-gap);
+  border-top: 1.5px solid var(--line);
+}
+
+.codex-kit__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  max-width: 100%;
+}
+
+.codex-kit__name {
+  word-break: keep-all;
+}
+
+.codex-kit .stars i { width: 18px; height: 18px; }
+.codex-kit:not([data-stars="1"]):not([data-stars="2"]):not([data-stars="3"]) .stars { display: none; }
+
+.codex-kit__count > span { font-variant-numeric: tabular-nums; }
+
+/* ---------- 유물 칸 ---------- */
+.codex-pieces {
+  --cell: 104px;
+  --gapx: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px var(--gapx);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.codex-piece {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  width: calc(var(--cell) + var(--name-pad, 12px));
+}
+
+.codex-piece__slot {
+  position: relative;
+  width: var(--cell);
+  aspect-ratio: 1;
+  background: url("../assets/ui/frames/tool-slot.webp") center / 100% 100% no-repeat;
+}
+
+.codex-piece__art {
+  position: absolute;
+  inset: 14%;
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 2px rgba(28, 12, 4, 0.55));
+}
+
+/* 그림을 아직 만드는 중(엔진이 src 를 넣기 전): 빈 칸으로 둔다 */
+.codex-piece__art:not([src]) { visibility: hidden; }
+
+/* 못 캔 유물: 엔진이 그 유물 모양의 그림자 그림을 넣는다. 칸은 조금 가라앉게 */
+.codex-piece[data-found="false"] .codex-piece__art {
+  filter: drop-shadow(0 1px 0 rgba(255, 230, 189, 0.22));
+}
+
+.codex-piece[data-found="false"] .codex-piece__slot { filter: brightness(0.86); }
+
+.codex-word { white-space: nowrap; }
+
+.codex-piece__name {
+  width: 100%;
+  max-width: 100%;
+  font-size: calc(var(--modal-sub) * var(--codex-fit, 1));
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-synthesis: none;
+  line-height: 1.2;
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+
+.codex-piece[data-found="false"] .codex-piece__name { color: var(--text-muted); }
+
+.codex-piece__keep { font-variant-numeric: tabular-nums; line-height: 1.2; }
+
+/* 잠긴 키트: 회색 돌 + 자물쇠 (도움말의 잠긴 도구 칸과 같은 모양) */
+.codex-kit[data-state="locked"] .codex-piece__slot { filter: grayscale(0.9) brightness(0.86); }
+.codex-kit[data-state="locked"] .codex-piece__slot::after {
+  content: "";
+  position: absolute;
+  right: -4%;
+  bottom: -4%;
+  width: 34%;
+  aspect-ratio: 1;
+  background: url("../assets/ui/icons/lock.webp") center / contain no-repeat;
+}
+
+/* 넓은 화면(PC): 넓은 판에 키트 둘씩 나란히 — 스크롤을 줄인다 */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .modal--codex { --m-w: min(920px, 100%); }
+  .codex-kits { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+  .codex-pieces { --cell: 80px; --gapx: 8px; }
+}
+
+/* 휴대폰 세로 */
+@media (max-width: 519px) {
+  /* 한 줄 3칸: 패널 안쪽 폭(화면 − 바깥 여백 32 − 테 46 − 안쪽 여백 24)에 칸 3 + 간격 2 */
+  .codex-pieces { --gapx: 10px; --name-pad: 6px; --cell: min(80px, (100vw - 102px - 2 * 10px) / 3 - 6px); }
+  .codex-piece__name { font-size: calc(0.8125rem * var(--codex-fit, 1)); }
+}
+
+/* 휴대폰 가로(낮은 화면) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .modal--codex { --m-w: min(760px, 100%); }
+  .codex-rate { font-size: var(--modal-key); }
+  .codex-kits { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; gap: 8px 16px; }   /* 낮은 화면: 키트 둘씩 나란히 */
+  .codex-kit { padding-top: 8px; gap: 6px; }
+  .codex-pieces { --cell: 62px; --gapx: 8px; --name-pad: 12px; }
+  .codex-piece__name { font-size: calc(0.75rem * var(--codex-fit, 1)); }
+}
+
+/* ---------- 그림 밑 이름이 빠진 뒤(사용자 지시 2026-12-02, UI/UX부 다듬음) ----------
+   칸 폭 = 그림 칸 폭(이름 자리 여백 --name-pad 를 없앤다). 가로·세로 간격을 같게, 보존 % 줄은 칸 바로 밑에 붙인다 */
+.codex-piece { width: var(--cell); gap: 2px; }
+.codex-pieces { gap: 12px; }
+.codex-piece__keep { white-space: nowrap; }
+
+@media (min-width: 1000px) and (min-height: 600px) {
+  .codex-pieces { gap: 10px; }
+  .codex-kit { gap: 8px; }
+}
+
+@media (max-width: 519px) {
+  .codex-pieces { gap: 10px; --cell: min(84px, (100vw - 110px - 2 * 10px) / 3); }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .codex-pieces { --cell: 66px; gap: 10px; }   /* '보존 100%'(약 63px)가 칸 폭 안에 들어오게 */
+}
+
+/* 맨 아래 줄과 패널 테 사이가 너무 붙어 보였다 (사용자 지적 2026-12-02): 목록 아래에 여유를 둔다 */
+.codex-kits { padding-bottom: clamp(18px, 3vh, 34px); }
+@media (max-height: 520px) { .codex-kits { padding-bottom: 12px; } }

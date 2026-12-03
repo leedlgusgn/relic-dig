@@ -1,0 +1,1614 @@
+<!doctype html>
+<!-- data-frames="on": 버튼·판을 프레임 그림(assets/ui/frames/)으로 그린다 — css/frames.css. 빼면 CSS 로 그린 판으로 돌아간다 -->
+<html lang="ko" data-frames="on">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title data-i18n="ui.meta.title">유물 발굴 게임 ASMR</title>
+  <meta name="description" content="석고와 흙 속에 잠든 화석, 유물, 보석을 조용히 캐내는 ASMR 발굴 게임." data-i18n-attr="content:ui.meta.desc">
+  <meta name="theme-color" content="#24140a">
+  <meta name="color-scheme" content="light">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="google" content="notranslate"><!-- 크롬 'Google 번역' 팝업이 게임 화면에 뜨지 않게 (JS 의 translate="no" 전에도) -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/svg+xml" href="assets/ui/favicon.svg">
+
+  <!-- 글꼴: 외부 글꼴을 쓰지 않는다 (css/tokens.css 의 기기 글꼴 묶음) -->
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/dig.css">
+  <link rel="stylesheet" href="css/frames.css">
+  <link rel="stylesheet" href="css/modal.css"><!-- 모달 표준 -->
+  <link rel="stylesheet" href="css/shop.css"><!-- 엔진부: 상점 · 설정 -->
+  <link rel="stylesheet" href="css/codex.css"><!-- 엔진부: 도감 -->
+  <link rel="stylesheet" href="css/records.css"><!-- 이름 정하기 · 랭킹 -->
+  <link rel="stylesheet" href="css/tips.css"><!-- 툴팁 표준: 맨 뒤에 불러온다 -->
+
+<style id="gate-style">
+  #gate { position: fixed; inset: 0; z-index: 2147483647; display: flex; align-items: center; justify-content: center;
+    background: #1c120b url("assets/ui/grain.svg"); font-family: system-ui, "Malgun Gothic", sans-serif; }
+  #gate form { width: min(86vw, 340px); padding: 26px 22px; border-radius: 18px; background: #f3e2c2; border: 4px solid #c9792b;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5); text-align: center; }
+  #gate img { width: 70%; max-width: 220px; height: auto; margin-bottom: 10px; }
+  #gate p { margin: 0 0 12px; color: #4a2c12; font-size: 16px; font-weight: 700; }
+  #gate input { box-sizing: border-box; width: 100%; padding: 12px; font-size: 18px; text-align: center; letter-spacing: .12em;
+    border: 2px solid #b98a55; border-radius: 10px; background: #fffaf0; color: #2a1a0c; }
+  #gate button { margin-top: 12px; width: 100%; padding: 12px; font-size: 17px; font-weight: 800; color: #3a1d06;
+    background: linear-gradient(#ffb347, #ef8a1d); border: 2px solid #a85a12; border-radius: 12px; cursor: pointer; }
+  #gate small { display: block; min-height: 1.3em; margin-top: 8px; color: #b3261e; font-size: 13px; }
+  html.gate-locked body > *:not(#gate) { visibility: hidden !important; }
+</style>
+<script id="gate-script">
+(function () {
+  var H = "204bffb230c3cfea7fbaa8b4f6582b168d0b1ae1460e6f2ee2e736eacb4b5e58", KEY = "relic.gate";
+  try { if (localStorage.getItem(KEY) === H) return; } catch (e) {}
+  document.documentElement.classList.add("gate-locked");
+  function build() {
+    var g = document.createElement("div"); g.id = "gate";
+    g.innerHTML = '<form autocomplete="off"><img src="assets/ui/logo-game.webp" alt=""><p>비밀번호를 입력하세요</p>' +
+      '<input type="password" inputmode="text" autocapitalize="characters" aria-label="비밀번호" autofocus>' +
+      '<button type="submit">들어가기</button><small></small></form>';
+    document.body.appendChild(g);
+    var f = g.querySelector("form"), i = g.querySelector("input"), m = g.querySelector("small");
+    ["pointerdown", "pointerup", "click", "keydown", "keyup", "touchstart"].forEach(function (t) {
+      g.addEventListener(t, function (e) { e.stopPropagation(); });
+    });
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var v = i.value.trim().toUpperCase();
+      crypto.subtle.digest("SHA-256", new TextEncoder().encode(v)).then(function (b) {
+        var h = Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+        if (h === H) { try { localStorage.setItem(KEY, H); } catch (e) {} g.remove(); document.documentElement.classList.remove("gate-locked"); }
+        else { m.textContent = "비밀번호가 맞지 않습니다"; i.value = ""; i.focus(); }
+      });
+    });
+  }
+  if (document.body) build(); else document.addEventListener("DOMContentLoaded", build);
+})();
+</script>
+</head>
+
+<!-- 화면 전환: body[data-screen="home" | "dig"] (CONTRACTS §5)
+     다국어(CONTRACTS §7): 고정 문구에는 data-i18n="ui.키"(textContent) · data-i18n-attr="속성:ui.키;…" 가 붙어 있다.
+     사전은 assets/ui/i18n/ko.json · en.json. HTML 안의 글자는 한국어 기본값이다. -->
+<body data-screen="home">
+  <div class="app" id="app">
+
+    <!-- ===================== 홈: 키트 선택 ===================== -->
+    <section class="screen screen-home" id="screen-home" aria-label="발굴 키트 선택" data-i18n-attr="aria-label:ui.home.label">
+      <!-- 배경 (CONTRACTS §6): 정지 그림 위에 거의 정지된 반복 영상.
+           그림은 화면 방향에 맞는 것 하나만 받는다(<picture media>). 영상은 아래 표시용 스크립트가
+           방향에 맞는 파일이 실제로 있을 때만 붙이고, 재생이 시작되면 #home-bg[data-video="on"] 으로 서서히 드러난다.
+           영상 없음·재생 실패·움직임 줄이기·발굴 화면에서는 정지 그림만 보인다. -->
+      <div class="home-bg" id="home-bg" aria-hidden="true">
+        <!-- 배경 네 벌을 번갈아 (사용자 지시 2026-12-02 "무작위로 번갈아 가면서"): 기본(home_*) · 조선(home_joseon_*) · 이집트(home_egypt_*) · 정글(home_jungle_*).
+             그림 주소는 바로 아래 스크립트가 고른 배경으로 채운다 — 미리 받기가 두 벌을 다 받지 않도록 마크업에는 주소를 두지 않는다 -->
+        <picture>
+          <source media="(orientation: portrait)" type="image/webp" data-srcset="assets/backgrounds/home_{bg}portrait.webp">
+          <source type="image/webp" data-srcset="assets/backgrounds/home_{bg}landscape.webp">
+          <img class="home-bg__img" data-src="assets/backgrounds/home_{bg}landscape.webp" alt="" draggable="false" decoding="async">
+        </picture>
+        <script>
+          /* 홈·시작 화면 배경 고르기 (UI/UX부): 방문마다 base → joseon → egypt → jungle → base 순서로 다음 배경(localStorage 'relic.homeBg' = base|joseon|egypt|jungle). 저장이 없거나 모르는 값이면 넷 중 무작위.
+             영상: 방향별로 있는 것만 적는다. 조선 가로 영상이 생기면 joseon.landscape 에 주소를 넣으면 된다 */
+          (function () {
+            var SETS = {
+              base:   { pre: '',        video: { portrait: 'assets/backgrounds/home_portrait.mp4',        landscape: 'assets/backgrounds/home_landscape.mp4' } },
+              joseon: { pre: 'joseon_', video: { portrait: 'assets/backgrounds/home_joseon_portrait.mp4', landscape: 'assets/backgrounds/home_joseon_landscape.mp4' } },
+              egypt:  { pre: 'egypt_',  video: { portrait: 'assets/backgrounds/home_egypt_portrait.mp4',  landscape: 'assets/backgrounds/home_egypt_landscape.mp4' } },
+              jungle: { pre: 'jungle_', video: { portrait: 'assets/backgrounds/home_jungle_portrait.mp4', landscape: 'assets/backgrounds/home_jungle_landscape.mp4' } }
+            };
+            var ORDER = ['base', 'joseon', 'egypt', 'jungle'], K = 'relic.homeBg', last = null, pick, at;
+            try { last = localStorage.getItem(K); } catch (e) {}
+            at = ORDER.indexOf(last);
+            pick = at >= 0 ? ORDER[(at + 1) % ORDER.length] : ORDER[Math.floor(Math.random() * ORDER.length)];
+            try { localStorage.setItem(K, pick); } catch (e) {}
+            var set = SETS[pick], root = document.getElementById('home-bg');
+            window.__homeBg = { theme: pick, video: set.video };
+            root.setAttribute('data-bg', pick);
+            var s = root.querySelectorAll('source[data-srcset]');
+            for (var i = 0; i < s.length; i++) s[i].srcset = s[i].getAttribute('data-srcset').replace('{bg}', set.pre);
+            var img = root.querySelector('img[data-src]');
+            img.src = img.getAttribute('data-src').replace('{bg}', set.pre);
+          })();
+        </script>
+        <video class="home-bg__video" id="home-bg-video" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1"></video>
+        <div class="home-bg__shade"></div>
+      </div>
+
+      <header class="home-header">
+        <!-- 로고는 배경에 합치지 않고 따로 얹는다 (두 언어 공통 그림) -->
+        <h1 class="home-logo">
+          <img class="home-logo__art" src="assets/ui/logo-game.webp" alt="" draggable="false" width="1000" height="590">
+          <span class="visually-hidden" data-i18n="ui.meta.title">유물 발굴 게임 ASMR</span>
+        </h1>
+
+        <!-- 메뉴 줄 (CONTRACTS §9 · 9-3): 엽전 판(+물음표) · 언어 · 상점 · 도감 · 설정. 1차에는 상점만 열림, 나머지는 잠김 표시.
+             잠김 = aria-disabled="true" (쇠판 + 자물쇠). 상점은 열림 모양이며, 엔진이 동작을 붙일 때까지 data-locked="true" 만 남겨 둔다 -->
+        <nav class="home-nav" aria-label="메뉴" data-i18n-attr="aria-label:ui.nav.label">
+          <!-- 엽전 (CONTRACTS §9-2): 메뉴 줄의 맨 왼쪽 항목. 엔진이 [data-slot=coins] 에 숫자를 넣는다(받는 순간 .coins-pop).
+               누르면 엽전 설명 창(#modal-coins)이 열린다 — 열고 닫기는 아래 표시용 스크립트 -->
+          <button type="button" class="nav-btn nav-btn--coin" id="hud-coins" data-sfx="open" aria-haspopup="dialog" aria-expanded="false" aria-controls="modal-coins" data-tip="엽전" aria-label="엽전" data-i18n-attr="data-tip:ui.coins;aria-label:ui.coins">
+            <span class="nav-btn__face"></span>
+            <span class="nav-btn__label" data-slot="coins">0</span>
+          </button>
+          <!-- 언어는 설정 창(#modal-settings)의 언어 줄로 옮겼다 (사용자 지시 2026-12-02). 메뉴는 엽전 · 상점 · 도감 · 설정 4칸 -->
+          <button type="button" class="nav-btn" id="btn-nav-shop" data-locked="true" data-sfx="open" data-tip="상점" aria-label="상점" data-i18n-attr="data-tip:ui.nav.shop;aria-label:ui.nav.shop">
+            <span class="nav-btn__face"><span class="icon icon-shop" aria-hidden="true"></span></span>
+            <span class="nav-btn__label" aria-hidden="true" data-i18n="ui.nav.shop">상점</span>
+          </button>
+          <button type="button" class="nav-btn" id="btn-nav-museum" aria-disabled="true" data-locked="true" data-sfx="locked" data-tip="도감 (준비 중)" aria-label="도감 (준비 중)" data-i18n-attr="data-tip:ui.nav.museum.soon;aria-label:ui.nav.museum.soon">
+            <span class="nav-btn__face"><span class="icon icon-museum" aria-hidden="true"></span></span>
+            <span class="nav-btn__label" aria-hidden="true" data-i18n="ui.nav.museum">도감</span>
+          </button>
+          <!-- 랭킹 (CONTRACTS §5 '랭킹 창', 2026-12-02): 도감과 설정 사이 -->
+          <button type="button" class="nav-btn" id="btn-nav-ranking" data-sfx="open" aria-haspopup="dialog" aria-controls="modal-ranking" data-tip="랭킹" aria-label="랭킹" data-i18n-attr="data-tip:ui.nav.ranking;aria-label:ui.nav.ranking">
+            <span class="nav-btn__face"><span class="icon icon-ranking" aria-hidden="true"></span></span>
+            <span class="nav-btn__label" aria-hidden="true" data-i18n="ui.nav.ranking">랭킹</span>
+          </button>
+          <button type="button" class="nav-btn" id="btn-nav-settings" aria-disabled="true" data-locked="true" data-sfx="locked" data-tip="설정 (준비 중)" aria-label="설정 (준비 중)" data-i18n-attr="data-tip:ui.nav.settings.soon;aria-label:ui.nav.settings.soon">
+            <span class="nav-btn__face"><span class="icon icon-settings" aria-hidden="true"></span></span>
+            <span class="nav-btn__label" aria-hidden="true" data-i18n="ui.nav.settings">설정</span>
+          </button>
+        </nav>
+      </header>
+
+      <main class="home-main" id="home-main">
+        <h2 class="visually-hidden" data-i18n="ui.home.kits">발굴 키트</h2>
+        <!-- 묶음 탭(2026-12-03 사용자 지시: 쉬움 / 보통 / 어려움): 탭 단추는 아래 표시용 스크립트가 맨 위 설정(GROUPS)대로 만든다.
+             PC·태블릿 가로 = 켜진 탭의 카드만 한 줄로(화살표 없음). 세로 화면·휴대폰 가로 = 모든 묶음이 세로로 이어지고 탭은 위에 붙는다(누르면 그 묶음으로 이동) -->
+        <div class="kit-tabs" id="kit-tabs" role="tablist" aria-label="난이도"></div>
+        <!-- JS(엔진)가 #tpl-kit-card 를 복제해 한 덩어리로 채운다. 표시용 스크립트가 묶음 순서로 다시 놓고 묶음 제목(.kit-group)을 끼운다 -->
+        <div class="kit-grid" id="kit-grid"></div>
+        <p class="kit-empty" data-i18n="ui.home.loading">발굴 키트를 꺼내는 중…</p>
+        <div class="kit-dots" id="kit-dots" aria-hidden="true"></div>
+      </main>
+
+      <!-- 시작 화면 (CONTRACTS §5): 홈 위 검정 40% 막(메뉴까지 덮는다) + 가운데 로고 + 로딩바 + '발굴 시작하기'. 닫힘 = hidden (막이 0.4초에 걷힘).
+           클릭 처리·소리는 js/main.js. 로딩바: JS 가 #start-loading 의 style 에 --p(0..1)를 넣으면 보이고, data-done="true" 면 사라진다.
+           버튼은 마크업 기본이 disabled(main.js 가 준비되면 푼다 — 로드 전에 눌러 소리 없이 덮개만 닫히지 않게).
+           예비: 8초가 지나도 disabled 면 아래 스크립트가 푼다(갇히지 않게). JS 가 먼저 풀면 아무 일 없음 -->
+      <div class="start-screen" id="start-screen">
+        <span class="start-screen__mark"><img class="start-screen__logo" src="assets/ui/logo-game.webp" alt="" draggable="false" width="1000" height="590"></span>
+        <div class="start-loading" id="start-loading" role="progressbar" aria-label="불러오는 중" data-i18n-attr="aria-label:ui.start.loading"><span class="start-loading__fill"></span></div>
+        <button type="button" class="btn btn--primary" id="btn-start-dig" data-i18n="ui.start.dig" disabled>발굴 시작하기</button>
+      </div>
+      <script>
+        /* 예비(UI/UX부): main.js 가 늦거나 실패해도 8초 뒤에는 '발굴 시작하기'를 누를 수 있게 */
+        setTimeout(function () { var b = document.getElementById('btn-start-dig'); if (b && b.disabled) b.disabled = false; }, 8000);
+      </script>
+      <script>
+        /* 시작 화면 표시용 스크립트 (UI/UX부 2026-12-02)
+           - 막이 떠 있는 동안 홈 머리(메뉴)·키트는 inert — 누를 수도, Tab 으로 갈 수도 없다. 누를 수 있는 것은 '발굴 시작하기' 하나.
+           - 막이 닫히는 순간(누가 hidden 을 붙이든) 1회: inert 를 풀고, 가운데 로고가 홈 로고 자리로 줄어들며 올라가고, 키트 돌판이 아래에서 차례로 떠오른다.
+           - 움직임 줄이기 설정이면 연출 없이 바로. */
+        (function () {
+          var scr = document.getElementById('start-screen');
+          if (!scr) return;
+          var home = scr.parentNode;
+          var locked = home.querySelectorAll('.home-header, .home-main');
+          function setInert(on) { for (var i = 0; i < locked.length; i++) { if (on) locked[i].setAttribute('inert', ''); else locked[i].removeAttribute('inert'); } }
+          if (!scr.hidden) setInert(true);
+
+          var ease = 'cubic-bezier(0.22, 0.61, 0.36, 1)';
+          var mo = new MutationObserver(function () {
+            if (!scr.hidden) return;
+            mo.disconnect();
+            setInert(false);
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
+            var a = scr.querySelector('.start-screen__logo').getBoundingClientRect();
+            var logo = document.querySelector('.home-logo__art');
+            var b = logo && logo.getBoundingClientRect();
+            if (b && b.width && a.width) {
+              var dx = (a.left + a.width / 2) - (b.left + b.width / 2);
+              var dy = (a.top + a.height / 2) - (b.top + b.height / 2);
+              logo.animate([{ translate: dx + 'px ' + dy + 'px', scale: String(a.width / b.width) }, { translate: '0 0', scale: '1' }],
+                { duration: 850, easing: ease, fill: 'backwards' });
+            }
+            var vw = innerWidth, vh = innerHeight;
+            var cards = Array.prototype.filter.call(document.querySelectorAll('#kit-grid .kit-card'), function (c) {
+              var r = c.getBoundingClientRect();
+              return r.width && r.right > 0 && r.left < vw && r.top < vh && r.bottom > 0;
+            }).sort(function (p, q) {
+              var r = p.getBoundingClientRect(), s = q.getBoundingClientRect();
+              return Math.abs(r.top - s.top) > 8 ? r.top - s.top : r.left - s.left;
+            });
+            cards.forEach(function (c, i) {
+              c.animate([{ translate: '0 56px', opacity: 0 }, { translate: '0 0', opacity: 1 }],
+                { duration: 620, delay: 200 + i * 50, easing: ease, fill: 'backwards' });
+            });
+          });
+          mo.observe(scr, { attributes: true, attributeFilter: ['hidden'] });
+        })();
+      </script>
+    </section>
+
+    <!-- ===================== 발굴 =====================
+         위: 상단 바(나가기 · 키트 이름 · 게이지 · 도움말/소리/다시 하기)
+         가운데: #stage (남는 공간 전부)  ·  아래: 도구 트레이(모든 방향에서 하단 한 줄)
+         배치 치수와 상태는 ui/UI_GUIDE.md 참조 -->
+    <section class="screen screen-dig" id="screen-dig" aria-label="발굴" data-i18n-attr="aria-label:ui.dig.label">
+      <header class="hud" id="hud">
+        <div class="hud__lead">
+          <button type="button" class="hud-exit" id="btn-back" data-sfx="back" data-action="exit" aria-label="발굴 나가기 (키트 목록으로)" data-tip="나가기" data-i18n-attr="aria-label:ui.hud.exit.aria;data-tip:ui.hud.exit">
+            <span class="icon icon-exit" aria-hidden="true"></span>
+            <span class="hud-exit__label" aria-hidden="true" data-i18n="ui.hud.exit">나가기</span>
+          </button>
+
+          <div class="hud__info">
+            <h2 class="hud__name" id="hud-kit-name"></h2>
+            <div class="hud__meters">
+              <!-- JS: style.setProperty('--p', 0..1) + [data-slot=pct] 글자.
+                   게이지는 조작 요소가 아니다(탭 순서에 넣지 않는다). 설명은 낭독기에 aria-description 으로, 마우스 hover·누름에는 설명 툴팁으로 -->
+              <div class="meter meter--progress" id="hud-progress" role="group" aria-label="발굴률" aria-description="유물이 드러날수록 올라가요" data-tip="유물이 드러날수록 올라가요" data-i18n-attr="aria-label:ui.hud.progress.aria;data-tip:ui.hud.progress.tip;aria-description:ui.hud.progress.tip">
+                <span class="meter__label" data-i18n="ui.hud.progress">발굴</span>
+                <span class="meter__track" aria-hidden="true"><span class="meter__fill"></span></span>
+                <span class="meter__pct" data-slot="pct">0%</span>
+              </div>
+              <div class="meter meter--preserve" id="hud-preserve" role="group" aria-label="유물 보존도" aria-description="단단한 도구가 유물에 닿으면 내려가요" data-tip="단단한 도구가 유물에 닿으면 내려가요" style="--p:1" data-i18n-attr="aria-label:ui.hud.preserve.aria;data-tip:ui.hud.preserve.tip;aria-description:ui.hud.preserve.tip">
+                <span class="meter__label" data-i18n="ui.hud.preserve">보존</span>
+                <span class="meter__track" aria-hidden="true"><span class="meter__fill"></span></span>
+                <span class="meter__pct" data-slot="pct">100%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud__actions">
+          <button type="button" class="icon-btn" id="btn-help" data-sfx="open" data-action="help" aria-haspopup="dialog" aria-label="도구 사용법" data-tip="도구 사용법" data-i18n-attr="aria-label:ui.help.title;data-tip:ui.help.title">
+            <span class="icon icon-help" aria-hidden="true"></span>
+          </button>
+          <!-- aria-pressed="true" = 소리 켜짐 / "false" = 음소거 -->
+          <button type="button" class="icon-btn" id="btn-sound" data-sfx="toggle" aria-pressed="true" aria-label="소리" data-tip="소리 켜기/끄기" data-i18n-attr="aria-label:ui.hud.sound;data-tip:ui.hud.sound.title">
+            <span class="icon icon-sound-on" aria-hidden="true"></span>
+            <span class="icon icon-sound-off" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-restart" data-sfx="tap" data-action="restart" aria-label="처음부터 다시 발굴" data-tip="다시 하기" data-i18n-attr="aria-label:ui.hud.restart.aria;data-tip:ui.hud.restart">
+            <span class="icon icon-restart" aria-hidden="true"></span>
+          </button>
+        </div>
+      </header>
+
+      <div class="stage-wrap">
+        <!-- JS가 캔버스들을 넣는다. 상단 바·도구 트레이에 가려지지 않는 영역 전부. touch-action:none -->
+        <div id="stage"></div>
+
+        <!-- 아래 둘은 stage 위에 뜬다(발굴판 바깥 여백). 나타나도 stage 크기는 변하지 않는다. -->
+        <!-- 선택한 도구의 이름과 한 줄 사용법. 엔진이 슬롯을 채운다
+             (그 전에는 아래 표시용 스크립트가 도구 버튼의 title 에서 읽어 채운다). 비어 있으면 숨김 -->
+        <p class="tool-hint" id="tool-hint" aria-live="polite">
+          <span class="tool-hint__name" data-slot="name"></span>
+          <span class="tool-hint__text" data-slot="hint"></span>
+        </p>
+
+        <!-- 확대·이동 (CONTRACTS 5절 선택 훅). 엔진: #zoom-level 글자("150%"), #btn-zoom-reset.disabled(100%일 때).
+             마우스 환경: + / 배율(누르면 원래대로) / − 세로 묶음. 터치 환경: 핀치가 주 수단이라 확대된 동안에만 배율 칩(원래대로)만 보인다 -->
+        <div class="zoom" id="zoom-controls" role="group" aria-label="발굴판 확대/축소" data-i18n-attr="aria-label:ui.zoom.label">
+          <button type="button" class="zoom__btn" id="btn-zoom-in" data-sfx="tap" aria-label="확대" data-tip="확대 (마우스 휠 / +)" data-i18n-attr="aria-label:ui.zoom.in;data-tip:ui.zoom.in.title">
+            <span class="icon icon-plus" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="zoom__btn zoom__reset" id="btn-zoom-reset" data-sfx="tap" aria-label="원래 크기로" data-tip="원래 크기로 (F)" data-i18n-attr="aria-label:ui.zoom.reset;data-tip:ui.zoom.reset.title" disabled>
+            <span id="zoom-level">100%</span>
+            <span class="zoom__reset-label" aria-hidden="true" data-i18n="ui.zoom.reset.short">원래대로</span>
+          </button>
+          <button type="button" class="zoom__btn" id="btn-zoom-out" data-sfx="tap" aria-label="축소" data-tip="축소 (마우스 휠 / _)" data-i18n-attr="aria-label:ui.zoom.out;data-tip:ui.zoom.out.title">
+            <span class="icon icon-minus" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <button type="button" class="finish-btn" id="btn-finish" data-sfx="confirm" hidden>
+          <span data-i18n="ui.finish">발굴 완료</span>
+        </button>
+      </div>
+
+      <div class="toolbar-wrap" id="tool-tray">
+        <!-- JS가 #tpl-tool 을 복제해 채운다. 모든 방향에서 하단 한 줄: 좁으면 좌우로 쓸어 넘기고, 넓으면 가운데 정렬 -->
+        <div class="toolbar" id="toolbar" role="toolbar" aria-label="발굴 도구" data-i18n-attr="aria-label:ui.toolbar.label"></div>
+      </div>
+    </section>
+
+    <!-- ===================== 모달 (표준: css/modal.css 머리말) =====================
+         모든 모달은 같은 골격이다: .modal > .modal__backdrop + .modal__card( .modal__title 명판 · [.modal__close] · .modal__body · .modal__actions ).
+         닫기 버튼은 고르지 않고 닫아도 되는 창(도움말·구매)에만 있다. 글자 앞 장식 아이콘은 쓰지 않는다. -->
+
+    <!-- 결과 — 엔진: 슬롯 art(img) · name · desc · time · preserve · coins-earned("+12", 비면 안 보임), 루트 data-stars="1..3" -->
+    <div class="modal modal--md modal--reward" id="modal-result" role="dialog" aria-modal="true" aria-labelledby="result-title" aria-describedby="result-name" hidden>
+      <div class="modal__backdrop"></div>
+      <div class="modal__card">
+        <h2 class="modal__title" id="result-title"><span data-i18n="ui.result.done">발굴 완료</span></h2>
+        <div class="modal__body">
+          <div class="modal__art">
+            <span class="modal__art-glow" aria-hidden="true"></span>
+            <img class="modal__art-img" data-slot="art" alt="" draggable="false" decoding="async">
+          </div>
+          <div class="stars result-stars" aria-hidden="true"><i></i><i></i><i></i></div>
+          <p class="m-h2 result-name" id="result-name" data-slot="name"></p>
+          <p class="m-text result-desc" data-slot="desc"></p>
+          <dl class="result-stats">
+            <div class="result-stat">
+              <dt data-i18n="ui.result.time">걸린 시간</dt>
+              <dd data-slot="time"></dd>
+            </div>
+            <div class="result-stat">
+              <dt data-i18n="ui.result.preserve">보존도</dt>
+              <dd data-slot="preserve"></dd>
+            </div>
+            <div class="result-stat result-coins">
+              <dt class="visually-hidden" data-i18n="ui.coins">엽전</dt>
+              <dd><img src="assets/ui/icons/coin.webp" alt="" width="128" height="128" draggable="false" loading="lazy"><span data-slot="coins-earned"></span></dd>
+            </div>
+          </dl>
+        </div>
+        <div class="modal__actions">
+          <button type="button" class="btn btn--secondary" id="btn-result-retry" data-sfx="tap"><span data-i18n="ui.result.retry">다시 발굴</span></button>
+          <button type="button" class="btn btn--primary" id="btn-result-home" data-sfx="confirm"><span data-i18n="ui.result.home">키트 목록</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 유물 획득 (떼어내기 뒤) — CONTRACTS §5
+         엔진: 슬롯 art(img, 방금 떼어낸 유물 하나만 잘라낸 그림) · name · count("2 / 3"), 루트 data-last="true|false".
+         #btn-piece-ok → 닫기 (data-last="true" 면 결과로). 버튼 글자는 data-last 에 따라 CSS 가 바꾼다. -->
+    <div class="modal modal--md modal--reward" id="modal-piece" role="dialog" aria-modal="true" aria-labelledby="piece-title" aria-describedby="piece-name" data-last="false" hidden>
+      <div class="modal__backdrop"></div>
+      <div class="modal__card">
+        <h2 class="modal__title" id="piece-title"><span data-i18n="ui.piece.title">획득 성공</span></h2>
+        <div class="modal__body">
+          <div class="modal__art">
+            <span class="modal__art-glow" aria-hidden="true"></span>
+            <img class="modal__art-img" data-slot="art" alt="" draggable="false" decoding="async">
+          </div>
+          <div class="piece-id">
+            <p class="m-h2 piece-name" id="piece-name" data-slot="name"></p>
+          </div>
+        </div>
+        <div class="modal__actions">
+          <button type="button" class="btn btn--primary" id="btn-piece-ok" data-sfx="confirm">
+            <span class="piece-ok__next" data-i18n="ui.piece.ok">확인</span>
+            <span class="piece-ok__last" data-i18n="ui.piece.result">결과 보기</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 발굴 실패 (유물 손상) — CONTRACTS §5
+         엔진: 슬롯 art(img, 금 간 그 유물 하나) · name · reason. #btn-fail-retry → 같은 키트 처음부터, #btn-fail-home → 홈. 배경을 눌러도 닫히지 않는다. -->
+    <div class="modal modal--md" id="modal-fail" role="alertdialog" aria-modal="true" aria-labelledby="fail-title" aria-describedby="fail-reason" hidden>
+      <div class="modal__backdrop"></div>
+      <div class="modal__card">
+        <h2 class="modal__title" id="fail-title"><span data-i18n="ui.fail.title">발굴 실패</span></h2>
+        <div class="modal__body">
+          <div class="modal__art">
+            <img class="modal__art-img" data-slot="art" alt="" draggable="false" decoding="async">
+          </div>
+          <p class="m-h2 fail-name" data-slot="name"></p>
+          <p class="m-text fail-reason" id="fail-reason" data-slot="reason"></p>
+        </div>
+        <div class="modal__actions">
+          <button type="button" class="btn btn--secondary" id="btn-fail-home" data-sfx="back"><span data-i18n="ui.fail.home">홈으로</span></button>
+          <button type="button" class="btn btn--primary" id="btn-fail-retry" data-sfx="confirm"><span data-i18n="ui.fail.retry">다시 도전</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 구매 (CONTRACTS §9 · 9-1 · 9-2) — 세로 카드 하나
+         엔진: 슬롯 art(img) · name · desc(화면에는 안 보임) · contents(구성품, 해시태그로 표시) · difficulty · price · coin-price.
+         #btn-kit-buy(시험 결제, 결제 중 aria-busy) · #btn-kit-coin(엽전으로 열기 — 해당 키트만 엔진이 hidden 을 푼다, 모자라면 aria-disabled) · #btn-kit-close.
+         실제 결제는 없다(시험 결제). 입력란 없음. 가짜 타이머·남은 수량 문구 금지. 맛보기는 폐기(9-1).
+         "시험 결제" 문구는 사용자 결정(2026-12-01)으로 화면에서 뺐다. 덩어리: 제목 → 그림(+난이도) → 해시태그 줄 → 버튼. -->
+    <div class="modal modal--kit" id="modal-kit" role="dialog" aria-modal="true" aria-labelledby="kit-name" aria-describedby="kit-desc" hidden>
+      <div class="modal__backdrop" data-action="kit-close"></div>
+      <div class="modal__card">
+        <h2 class="modal__title" id="kit-name"><span data-slot="name"></span></h2>
+        <button type="button" class="modal__close" id="btn-kit-close" data-action="kit-close" data-sfx="close" aria-label="닫기" title="닫기" data-i18n-attr="aria-label:ui.close;title:ui.close"></button>
+        <div class="modal__body">
+          <div class="modal__art">
+            <img class="modal__art-img" data-slot="art" alt="" draggable="false" decoding="async">
+            <!-- 난이도 표찰: 점은 data-level="1..3" 로 그린다(엔진이 주지 않으면 표시용 스크립트가 슬롯 글자의 ● 수를 센다) -->
+            <p class="m-level"><span aria-hidden="true" data-i18n="ui.kit.difficulty">난이도</span><span class="m-level__dots" data-slot="difficulty"></span></p>
+          </div>
+          <p class="m-text kit-desc" id="kit-desc" data-slot="desc"></p>
+          <div class="kit-contents" data-slot="contents" aria-label="구성품" data-i18n-attr="aria-label:ui.kit.contents"></div>
+        </div>
+        <div class="modal__actions modal__actions--stack">
+          <button type="button" class="btn btn--primary" id="btn-kit-buy" data-sfx="confirm">
+            <span data-i18n="ui.kit.buy">키트 열기</span>
+            <span class="kit-price" data-slot="price"></span>
+          </button>
+          <!-- 엽전으로 열기: "[엽전] 400 으로 열기". 엔진이 coin-price 슬롯에 "400 / 100"(가격 / 보유)을 넣으면
+               표시용 스크립트가 가격만 버튼에 남긴다. 모자라면 엔진이 aria-disabled → 흐린 버튼 -->
+          <button type="button" class="btn btn--secondary" id="btn-kit-coin" data-sfx="confirm" hidden>
+            <span data-i18n="ui.kit.coin.pre"></span>
+            <img class="kit-coin" src="assets/ui/icons/coin.webp" alt="" width="128" height="128" draggable="false" loading="lazy">
+            <span data-slot="coin-price"></span>
+            <span data-i18n="ui.kit.coin.post">으로 열기</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 도구 사용법 (도움말) — 탭 2개: 조작 / 도구 (게이지 설명은 발굴 화면 게이지의 설명 툴팁이 맡는다)
+         엔진: #btn-help → hidden 해제, #btn-help-close · 배경([data-action=help-close]) → hidden.
+         #help-tools 는 엔진이 #tpl-help-tool 을 복제해 채운다(슬롯 icon · name · hint).
+         도구 탭은 "어떤 도구가 있는지"만 보여 준다(설명은 발굴 화면 도구함의 말풍선). 탭 전환은 아래 표시용 스크립트. -->
+    <div class="modal modal--lg" id="modal-help" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+      <div class="modal__backdrop" data-action="help-close"></div>
+      <div class="modal__card">
+        <h2 class="modal__title" id="help-title"><span data-i18n="ui.help.title">도구 사용법</span></h2>
+        <button type="button" class="modal__close" id="btn-help-close" data-sfx="close" data-action="help-close" aria-label="닫기" title="닫기" data-i18n-attr="aria-label:ui.close;title:ui.close"></button>
+        <div class="help-tabs" id="help-tabs" role="tablist">
+          <button type="button" class="help-tab" role="tab" id="help-tab-controls" data-tab="controls" aria-controls="help-panel-controls" aria-selected="true" data-sfx="select"><span data-i18n="ui.help.controls">조작</span></button>
+          <button type="button" class="help-tab" role="tab" id="help-tab-tools" data-tab="tools" aria-controls="help-panel-tools" aria-selected="false" tabindex="-1" data-sfx="select"><span data-i18n="ui.help.tools">도구</span></button>
+        </div>
+        <div class="modal__body help-body">
+          <section class="help-panel" id="help-panel-controls" role="tabpanel" aria-labelledby="help-tab-controls">
+            <ul class="gesture-list">
+              <li class="gesture">
+                <span class="gesture__art gesture__art--tap" aria-hidden="true"></span>
+                <span class="m-h3 gesture__name" data-i18n="ui.help.tap">톡톡 치기</span>
+                <span class="m-text gesture__desc" data-i18n="ui.help.tap.desc">정, 못, 망치</span>
+              </li>
+              <li class="gesture">
+                <span class="gesture__art gesture__art--drag" aria-hidden="true"></span>
+                <span class="m-h3 gesture__name" data-i18n="ui.help.drag">끌어서 쓸기</span>
+                <span class="m-text gesture__desc" data-i18n="ui.help.drag.desc">칼, 붓, 스펀지</span>
+              </li>
+              <li class="gesture">
+                <span class="gesture__art gesture__art--hold" aria-hidden="true"></span>
+                <span class="m-h3 gesture__name" data-i18n="ui.help.hold">꾹 누르기</span>
+                <span class="m-text gesture__desc" data-i18n="ui.help.hold.desc">블로워, 물컵, 조각기</span>
+              </li>
+            </ul>
+            <p class="m-note help-only-touch" data-i18n="ui.help.zoom.touch">두 손가락으로 벌리면 확대, 끌면 이동</p>
+            <p class="m-note help-only-mouse" data-i18n="ui.help.zoom.mouse">마우스 휠로 확대, 오른쪽 버튼으로 끌면 이동</p>
+          </section>
+
+          <section class="help-panel" id="help-panel-tools" role="tabpanel" aria-labelledby="help-tab-tools" hidden>
+            <ul class="help-tools" id="help-tools"></ul>
+            <!-- 누른 도구의 쓰임새: 표시용 스크립트가 도구 칸의 이름·hint 슬롯(효과 한 줄)을 옮겨 적는다 -->
+            <div class="help-tool-info" id="help-tool-info" aria-live="polite">
+              <p class="m-note help-tool-info__pick" data-i18n="ui.help.tools.pick">도구를 누르면 쓰임새가 나와요</p>
+              <p class="m-h3 help-tool-info__name"></p>
+              <p class="m-text help-tool-info__text"></p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- 엽전 설명 (CONTRACTS §9-2) — 작은 세로 카드. #hud-coins 를 누르면 열린다(표시용 스크립트).
+         슬롯: coins-balance(보유 수) · coins-kits(엽전으로 열 수 있는 키트 목록 — #tpl-coin-kit 을 복제, 슬롯 name · price · state).
+         엔진이 채우면 #coins-kits 에 data-source="engine" 을 준다. 그 전에는 표시용 스크립트가 홈 카드에서 읽어 채운다. -->
+    <div class="modal modal--sm" id="modal-coins" role="dialog" aria-modal="true" aria-labelledby="coins-title" hidden>
+      <div class="modal__backdrop" data-action="coins-close"></div>
+      <div class="modal__card">
+        <h2 class="modal__title" id="coins-title"><span data-i18n="ui.coins">엽전</span></h2>
+        <button type="button" class="modal__close" id="btn-coins-close" data-action="coins-close" data-sfx="close" aria-label="닫기" title="닫기" data-i18n-attr="aria-label:ui.close;title:ui.close"></button>
+        <div class="modal__body">
+          <span class="coins-art" aria-hidden="true"></span>
+          <p class="m-key coins-balance" data-slot="coins-balance">0</p>
+          <p class="m-text coins-text" data-i18n="ui.coins.about">발굴을 끝낼 때마다 엽전을 받습니다. 키트를 처음 끝내면 더 받습니다. 엽전은 플레이로만 모을 수 있습니다. 엽전으로 키트와 가방 칸을 열 수 있습니다.</p>
+          <div class="coins-use">
+            <p class="m-note" data-i18n="ui.coins.kits">엽전으로 열 수 있는 키트</p>
+            <ul class="coins-kits" id="coins-kits" data-slot="coins-kits"></ul>
+          </div>
+        </div>
+        <div class="modal__actions">
+          <button type="button" class="btn btn--primary" id="btn-coins-ok" data-action="coins-close" data-sfx="confirm"><span data-i18n="ui.piece.ok">확인</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 도구 구매 (CONTRACTS §9-3) — 작은 세로 카드. 발굴 화면 위에 뜨고, 닫으면 바로 발굴로 돌아간다.
+         엔진: 슬롯 art(img, 도구 그림) · name · effect(효과 한 줄) · price 를 채우고 hidden 해제.
+         #btn-tool-buy(시험 결제) · #btn-tool-close · 배경([data-action=tool-close]). -->
+    <div class="modal modal--sm" id="modal-tool" role="dialog" aria-modal="true" aria-labelledby="tool-name" aria-describedby="tool-effect" hidden>
+      <div class="modal__backdrop" data-action="tool-close"></div>
+      <div class="modal__card">
+        <h2 class="modal__title" id="tool-name"><span data-slot="name"></span></h2>
+        <button type="button" class="modal__close" id="btn-tool-close" data-action="tool-close" data-sfx="close" aria-label="닫기" title="닫기" data-i18n-attr="aria-label:ui.close;title:ui.close"></button>
+        <div class="modal__body">
+          <div class="tool-art">
+            <img class="tool-art__img" data-slot="art" alt="" draggable="false" decoding="async">
+          </div>
+          <p class="m-h3 tool-effect" id="tool-effect" data-slot="effect"></p>
+        </div>
+        <div class="modal__actions modal__actions--stack">
+          <button type="button" class="btn btn--primary" id="btn-tool-buy" data-sfx="confirm">
+            <span data-i18n="ui.tool.buy">도구 열기</span>
+            <span class="kit-price" data-slot="price"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 확인 창 (나가기 · 다시 하기)
+         엔진: data-kind="exit|restart" 와 슬롯(title = 질문 → 제목 판, body = 설명, ok, cancel) 글자를 정하고 hidden 해제.
+         #btn-confirm-ok → 실행, #btn-confirm-cancel · 배경([data-action=confirm-cancel]) → 닫기.
+         기본 글자는 '나가기' 용. -->
+    <div class="modal modal--sm" id="modal-confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body" data-kind="exit" hidden>
+      <div class="modal__backdrop" data-action="confirm-cancel"></div>
+      <div class="modal__card">
+        <h2 class="modal__title" id="confirm-title"><span data-slot="title">발굴을 그만둘까요?</span></h2>
+        <div class="modal__body">
+          <p class="m-text confirm-body" id="confirm-body" data-slot="body">중간에 나가면 지금까지 플레이 내용은 저장되지 않습니다.</p>
+        </div>
+        <div class="modal__actions">
+          <button type="button" class="btn btn--secondary" id="btn-confirm-ok" data-sfx="confirm"><span data-slot="ok">나가기</span></button>
+          <button type="button" class="btn btn--primary" id="btn-confirm-cancel" data-sfx="close"><span data-slot="cancel">계속 발굴</span></button>
+        </div>
+      </div>
+    </div>
+    <!-- ===== 엔진부 추가 (2026-12-02, 총괄 허용): 상점 · 도감 · 설정. 내용은 js/shop.js · js/codex.js · js/main.js 가 채운다. 모양은 css/shop.css · css/codex.css ===== -->
+    <!-- 상점: 홈 메뉴 '상점'. 상품 칸은 #tpl-kit-card 복제(키트 · 프리미엄 도구 · 광고 제거). 잠긴 상품을 누르면 #modal-kit / #modal-tool -->
+    <div class="modal modal--lg modal--shop" id="modal-shop" role="dialog" aria-modal="true" aria-labelledby="shop-title" hidden>
+      <div class="modal__backdrop" data-action="shop-close"></div>
+      <div class="modal__card">
+        <h2 class="modal__title" id="shop-title"><span data-i18n="ui.nav.shop">상점</span></h2>
+        <button type="button" class="modal__close" id="btn-shop-close" data-action="shop-close" data-sfx="close" aria-label="닫기" title="닫기" data-i18n-attr="aria-label:ui.close;title:ui.close"></button>
+        <p class="coin-plate shop-wallet" aria-label="엽전" data-i18n-attr="aria-label:ui.coins"><img class="coin-plate__icon" src="assets/ui/icons/coin.webp" alt="" width="128" height="128" draggable="false" loading="lazy"><span class="coin-plate__num" data-slot="shop-coins"></span></p>
+        <div class="modal__body shop-body">
+          <section class="shop-sec"><h3 class="m-key shop-sec__title" data-i18n="ui.shop.tools">특별 도구</h3><div class="shop-grid" id="shop-tools"></div></section>
+          <section class="shop-sec"><h3 class="m-key shop-sec__title" data-i18n="ui.shop.slots">가방 칸</h3><div class="shop-grid" id="shop-slots"></div></section>
+          <section class="shop-sec"><h3 class="m-key shop-sec__title" data-i18n="ui.shop.extras">편의</h3><div class="shop-grid" id="shop-extras"></div></section>
+        </div>
+      </div>
+    </div>
+    <!-- 도감: 홈 메뉴 '도감'. 엔진이 수집률 슬롯과 #codex-kits 를 채운다 -->
+    <div class="modal modal--lg modal--codex" id="modal-codex" role="dialog" aria-modal="true" aria-labelledby="codex-title" hidden>
+      <div class="modal__backdrop" data-action="codex-close"></div>
+      <div class="modal__card">
+        <h2 class="modal__title" id="codex-title"><span data-i18n="ui.nav.museum">도감</span></h2>
+        <button type="button" class="modal__close" id="btn-codex-close" data-action="codex-close" data-sfx="close" aria-label="닫기" title="닫기" data-i18n-attr="aria-label:ui.close;title:ui.close"></button>
+        <div class="modal__body codex-body">
+          <div class="codex-total">
+            <p class="m-key codex-rate" data-slot="codex-rate"></p>
+            <p class="m-note codex-count" data-slot="codex-count"></p>
+          </div>
+          <div class="codex-kits" id="codex-kits"></div>
+        </div>
+      </div>
+    </div>
+    <!-- 설정: 홈 메뉴 '설정'. 효과음 · 배경음악 (켜짐/꺼짐). 엔진이 aria-pressed 와 버튼 색 클래스를 바꾼다 -->
+    <div class="modal modal--sm" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+      <div class="modal__backdrop" data-action="settings-close"></div>
+      <div class="modal__card">
+        <h2 class="modal__title" id="settings-title"><span data-i18n="ui.nav.settings">설정</span></h2>
+        <button type="button" class="modal__close" id="btn-settings-close" data-action="settings-close" data-sfx="close" aria-label="닫기" title="닫기" data-i18n-attr="aria-label:ui.close;title:ui.close"></button>
+        <div class="modal__body">
+          <ul class="set-list">
+            <li class="set-row">
+              <span class="m-key set-row__name" id="set-sfx-name" data-i18n="ui.set.sfx">효과음</span>
+              <button type="button" class="btn btn--primary set-toggle" id="btn-set-sfx" aria-pressed="true" aria-labelledby="set-sfx-name" data-sfx="toggle"><span class="set-toggle__on" data-i18n="ui.set.on">켜짐</span><span class="set-toggle__off" data-i18n="ui.set.off">꺼짐</span></button>
+            </li>
+            <li class="set-row">
+              <span class="m-key set-row__name" id="set-music-name" data-i18n="ui.set.music">배경음악</span>
+              <button type="button" class="btn btn--primary set-toggle" id="btn-set-music" aria-pressed="true" aria-labelledby="set-music-name" data-sfx="toggle"><span class="set-toggle__on" data-i18n="ui.set.on">켜짐</span><span class="set-toggle__off" data-i18n="ui.set.off">꺼짐</span></button>
+            </li>
+            <!-- 언어 (CONTRACTS §7, 2026-12-02 홈 메뉴에서 옮김): 누르면 바로 바뀌고 창은 열린 채. 언어 이름은 각 언어 자기 표기로 고정 -->
+            <li class="set-row set-row--lang">
+              <span class="m-key set-row__name" id="set-lang-name" data-i18n="ui.set.lang">언어</span>
+              <div class="set-lang" role="group" aria-labelledby="set-lang-name">
+                <button type="button" class="btn btn--primary" id="btn-set-lang-ko" data-set-lang="ko" aria-pressed="true" data-sfx="toggle" lang="ko"><span>한국어</span></button>
+                <button type="button" class="btn btn--secondary" id="btn-set-lang-en" data-set-lang="en" aria-pressed="false" data-sfx="toggle" lang="en"><span>English</span></button>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <!-- ===== 이름 정하기 · 랭킹 (CONTRACTS §5, UI/UX부 2026-12-02). 열고 닫기·채우기는 엔진(js). 모양은 css/records.css ===== -->
+    <!-- 이름 정하기: 시작 화면이 걷힌 뒤 1회. 휴대폰에서는 화면 키보드에 가리지 않게 카드가 위쪽에 선다 -->
+    <div class="modal modal--sm" id="modal-name" role="dialog" aria-modal="true" aria-labelledby="name-title" hidden>
+      <div class="modal__backdrop"></div>
+      <div class="modal__card">
+        <h2 class="modal__title" id="name-title"><span data-i18n="ui.name.title">아이디 생성</span></h2>
+        <div class="modal__body">
+          <label class="visually-hidden" for="name-input" data-i18n="ui.name.label">이름</label>
+          <input class="name-input" id="name-input" type="text" maxlength="12" autocomplete="nickname" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="12자까지" data-i18n-attr="placeholder:ui.name.placeholder">
+          <p class="m-note name-hint" data-i18n="ui.name.hint">랭킹에 표시되는 이름입니다</p>
+        </div>
+        <div class="modal__actions">
+          <button type="button" class="btn btn--primary" id="btn-name-ok" data-sfx="confirm"><span data-i18n="ui.name.ok">확인</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 랭킹: 위 내 칸(고정) + 아래 순위 목록(이 부분만 스크롤). 줄은 #tpl-rank-row 복제.
+         엔진: [data-slot=name|my-rank|my-score] 채움, 1~10위 data-top="true", 1~3위 data-medal="gold|silver|bronze", 내 줄 data-me="true".
+         #btn-ranking-more 를 누르면 버튼을 숨기고(hidden) #ranking-sentinel 의 hidden 을 풀어 무한 스크롤. 더 없으면 sentinel data-end="true" -->
+    <div class="modal modal--md" id="modal-ranking" role="dialog" aria-modal="true" aria-labelledby="ranking-title" hidden>
+      <div class="modal__backdrop" data-action="ranking-close"></div>
+      <div class="modal__card">
+        <h2 class="modal__title" id="ranking-title"><span data-i18n="ui.nav.ranking">랭킹</span></h2>
+        <button type="button" class="modal__close" id="btn-ranking-close" data-action="ranking-close" data-sfx="close" aria-label="닫기" title="닫기" data-i18n-attr="aria-label:ui.close;title:ui.close"></button>
+        <div class="modal__body">
+          <!-- 내 칸 (2026-12-02 재정리): 1줄 = 아이디 + 연필, 2줄 = 아래 목록과 같은 열(순위 · 빈칸 · 발굴 · 시간). 기록이 없으면 2줄 대신 my-score 문구 -->
+          <!-- 내 칸 (2026-12-02 사용자 지시로 다시): 아래 목록 줄과 똑같은 한 줄 — 순위 · 아이디(+ 오른쪽에 수정 아이콘) · 발굴 · 시간. 기록이 없으면 순위·발굴·시간 자리는 비고 아래 한 줄 문구 -->
+          <div class="ranking-me">
+            <div class="ranking-me__row">
+              <span class="rank-row__rank ranking-me__rank" data-slot="my-rank">—</span>
+              <span class="rank-row__name ranking-me__who"><span class="ranking-me__name" data-slot="name"></span><button type="button" class="icon-btn icon-btn--ink" id="btn-name-edit" data-sfx="open" aria-label="이름 바꾸기" title="이름 바꾸기" data-i18n-attr="aria-label:ui.ranking.edit;title:ui.ranking.edit"><span class="icon icon-edit" aria-hidden="true"></span></button></span>
+              <span class="rank-row__num" data-slot="my-pieces"></span>
+              <span class="rank-row__num" data-slot="my-keep"></span>
+            </div>
+            <p class="m-note ranking-me__score" data-slot="my-score"></p>
+          </div>
+          <div class="ranking-cols" aria-hidden="true">
+            <span data-i18n="ui.ranking.col.rank">순위</span><span data-i18n="ui.ranking.col.name">이름</span><span data-i18n="ui.ranking.col.pieces">발굴</span><span data-i18n="ui.ranking.col.keep">보존</span>
+          </div>
+          <div class="ranking-scroll" id="ranking-scroll">
+            <ol class="ranking-list" id="ranking-list"></ol>
+            <p class="m-text ranking-empty" data-i18n="ui.ranking.empty">아직 기록이 없습니다.</p>
+            <p class="ranking-sentinel" id="ranking-sentinel" hidden><span class="ranking-sentinel__loading" data-i18n="ui.ranking.loading">불러오는 중…</span><span class="ranking-sentinel__end" data-i18n="ui.ranking.end">마지막입니다</span></p>
+          </div>
+          <button type="button" class="btn btn--secondary" id="btn-ranking-more" data-sfx="tap"><span data-i18n="ui.ranking.more">랭킹 더보기</span></button>
+          <p class="m-note ranking-end-note" data-i18n="ui.ranking.end">마지막입니다</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 설명 툴팁 (툴팁 표준, css/tips.css): [data-tip] 이 붙은 요소에 마우스를 올리면 뜬다. 게이지는 눌러도 2.5초. 표시용 스크립트가 다룬다 -->
+    <p class="ui-tip" id="ui-tip" role="tooltip" hidden></p>
+  </div>
+
+  <!-- ===================== 템플릿 (CONTRACTS §5) ===================== -->
+  <!-- 키트 카드: JS가 data-kit, data-state="new|found", data-stars="0..3" 설정 -->
+  <template id="tpl-kit-card">
+    <!-- 겉모습: 사암 돌판 프레임(card.webp, 잠긴 키트는 회색 card-locked.webp). __tray 가 파인 창, __name 이 이름판, __meta 가 아래 흙 띠(가격 줄).
+         난이도 표찰은 창 윗변 가운데, 완료 별은 창 아래쪽 가운데. badge 슬롯(발굴 완료 글자)은 낭독기용으로만 남는다. -->
+    <button type="button" class="kit-card" data-state="new" data-stars="0" data-sfx="open">
+      <span class="kit-card__box">
+        <span class="kit-card__tray">
+          <img class="kit-card__thumb" data-slot="thumb" alt="" draggable="false" decoding="async">
+        </span>
+        <span class="kit-card__level">
+          <span class="kit-card__level-label" aria-hidden="true" data-i18n="ui.kit.difficulty">난이도</span>
+          <span class="kit-card__difficulty" data-slot="difficulty"></span>
+        </span>
+        <span class="stars kit-card__stars" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="kit-card__badge" data-slot="badge"></span>
+        <!-- 잠금(CONTRACTS §9 · 9-1): data-state="locked" 이면 회색 돌 프레임 + 자물쇠 -->
+        <span class="kit-card__lock" aria-hidden="true"></span>
+        <span class="kit-card__body">
+          <span class="kit-card__name" data-slot="name"></span>
+          <span class="kit-card__desc" data-slot="desc"></span>
+          <!-- 가격 줄: 엔진이 글자와 data-price-kind="free|won|coin|owned"(엽전이면 data-currency="coin")를 넣는다 -->
+          <span class="kit-card__meta">
+            <span class="kit-card__price" data-slot="price"></span>
+          </span>
+        </span>
+      </span>
+    </button>
+  </template>
+
+  <!-- 랭킹 한 줄 (CONTRACTS §5): 순위 · 아이디 · 발굴 수 · 보존도 (2026-12-03 시간 열 뺌) -->
+  <template id="tpl-rank-row">
+    <li class="rank-row">
+      <span class="rank-row__rank" data-slot="rank"></span>
+      <span class="rank-row__name" data-slot="name"></span>
+      <span class="rank-row__num" data-slot="pieces"></span>
+      <span class="rank-row__num" data-slot="keep"></span>
+    </li>
+  </template>
+
+  <!-- 도구 버튼: JS가 data-tool, aria-pressed 설정.
+       (선택) data-group="break|scrape|clean|special" 을 주면 묶음이 바뀌는 자리에 구분선이 생긴다 -->
+  <template id="tpl-tool">
+    <button type="button" class="tool-btn" data-sfx="select" aria-pressed="false">
+      <span class="tool-btn__key" data-slot="key" aria-hidden="true"></span>
+      <span class="tool-btn__icon-wrap">
+        <img class="tool-btn__icon" data-slot="icon" alt="" draggable="false">
+      </span>
+      <span class="tool-btn__name" data-slot="name"></span>
+    </button>
+  </template>
+
+  <!-- 떼어내기 버튼 (CONTRACTS §5): 엔진이 #stage 안에 복제해 style.left/top(px) · data-piece 설정, hidden 토글.
+       기준점 = 말풍선 꼬리 끝(버튼 아래 가운데). 꼬리가 버튼 상자 안에 들어 있어 translate(-50%,-100%) 로 끝이 그 점에 닿는다. -->
+  <template id="tpl-pry-btn">
+    <button type="button" class="pry-btn" data-sfx="confirm" aria-label="유물 떼어내기" data-i18n-attr="aria-label:ui.pry.aria">
+      <span class="pry-btn__body">
+        <span class="pry-btn__label" data-i18n="ui.pry">떼어내기</span>
+      </span>
+    </button>
+  </template>
+
+  <!-- 엽전 설명 창의 키트 한 줄: 슬롯 name · price(엽전 가격) · state(이미 열었으면 '보유' 글자), 루트 data-state="locked|owned" -->
+  <template id="tpl-coin-kit">
+    <li class="coin-kit" data-state="locked">
+      <span class="m-text" data-slot="name"></span>
+      <span class="m-key coin-kit__price"><img src="assets/ui/icons/coin.webp" alt="" width="128" height="128" draggable="false" loading="lazy"><span data-slot="price"></span></span>
+      <span class="m-tag coin-kit__state"><span data-slot="state"></span></span>
+    </li>
+  </template>
+
+  <!-- 도움말의 도구 한 줄: 엔진이 data-tool 설정, 슬롯 icon(img) · name · hint 채움 -->
+  <template id="tpl-help-tool">
+    <li class="help-tool">
+      <span class="help-tool__icon-wrap"><img class="help-tool__icon" data-slot="icon" alt="" draggable="false"></span>
+      <span class="help-tool__name" data-slot="name"></span>
+      <span class="help-tool__hint" data-slot="hint"></span>
+    </li>
+  </template>
+
+  <noscript>
+    <p style="position:fixed;inset:auto 0 0 0;margin:0;padding:16px;background:#24140a;color:#f8e2b6;text-align:center;z-index:99">This game needs JavaScript. / 이 게임은 자바스크립트가 켜져 있어야 실행됩니다.</p>
+  </noscript>
+
+  <!-- 표시 전용 보호 장치(UI/UX부): 불러오지 못한 이미지는 깨진 아이콘·대체 글자 대신 빈 칸으로 둔다. 엔진 훅과 무관. -->
+  <script>
+    document.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG') t.setAttribute('data-broken', ''); }, true);
+    document.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'IMG') t.removeAttribute('data-broken'); }, true);
+  </script>
+
+  <!-- 표시 전용(UI/UX부): 도구 트레이의 겉모습만 다룬다. 게임 상태·흐름은 건드리지 않는다.
+       1) 선택된 도구(aria-pressed=true)를 트레이 가운데 쪽으로 스크롤
+       2) 좌우에 더 있는지 → #tool-tray[data-more~="start|end"] (양끝 흐림·화살표 표시)
+       3) 마우스 휠(세로)을 트레이 가로 스크롤로
+       4) #tool-hint 가 엔진에 연결되기 전(data-source="engine" 이 없을 때):
+          선택된 도구 버튼의 title("이름 — 사용법")을 읽어 채움 -->
+  <script>
+    (function () {
+      var bar = document.getElementById('toolbar'), tray = document.getElementById('tool-tray'), hint = document.getElementById('tool-hint');
+      if (!bar || !tray || !window.MutationObserver) return;
+      function more() {
+        var max = bar.scrollWidth - bar.clientWidth, x = bar.scrollLeft, v = [];
+        if (max > 4 && x > 4) v.push('start');
+        if (max > 4 && x < max - 4) v.push('end');
+        v = v.join(' ');
+        if (tray.getAttribute('data-more') !== v) tray.setAttribute('data-more', v);
+      }
+      function center(smooth) {
+        var b = bar.querySelector('[aria-pressed="true"]');
+        if (!b || !bar.clientWidth) return;
+        var br = bar.getBoundingClientRect(), r = b.getBoundingClientRect();
+        var left = bar.scrollLeft + (r.left - br.left) - (br.width - r.width) / 2;
+        try { bar.scrollTo({ left: left, behavior: smooth ? 'smooth' : 'auto' }); } catch (e) { bar.scrollLeft = left; }
+        // 부드러운 스크롤이 돌지 않는 환경(가려진 탭, 움직임 줄이기 등)에서도 결국 제자리에 가도록 한 번 더 맞춘다
+        clearTimeout(ct);
+        ct = setTimeout(function () {
+          var max = bar.scrollWidth - bar.clientWidth, want = Math.max(0, Math.min(max, left));
+          if (b.getAttribute('aria-pressed') === 'true' && Math.abs(bar.scrollLeft - want) > 3) bar.scrollLeft = want;
+          more();
+        }, 700);
+      }
+      var ct = 0;
+      // 5) 도구 수에 맞춘 칸 크기(css/frames.css --tool-fit): 버튼 수·묶음 구분 수를 세어 <html> 에 넣는다
+      function count() {
+        var bs = bar.querySelectorAll('.tool-btn'), seps = 0, prems = 0, pg = null, pp = false, rs = document.documentElement.style;
+        for (var i = 0; i < bs.length; i++) {
+          var g = bs[i].getAttribute('data-group'), prem = g === 'premium' || bs[i].getAttribute('data-state') === 'locked';
+          if (prem && !pp) prems = 1;
+          else if (i && !prem && g !== null && pg && g !== pg && /^(break|scrape|clean|special)$/.test(pg)) seps++;
+          pg = g; pp = pp || prem;
+        }
+        if (!bs.length) return;
+        if (rs.getPropertyValue('--tool-count') !== String(bs.length)) rs.setProperty('--tool-count', String(bs.length));
+        if (rs.getPropertyValue('--tool-seps') !== String(seps)) rs.setProperty('--tool-seps', String(seps));
+        if (rs.getPropertyValue('--tool-prems') !== String(prems)) rs.setProperty('--tool-prems', String(prems));
+      }
+      // 6) 브라우저 기본 툴팁이 도구 말풍선과 겹쳐 뜨지 않게: 엔진이 넣은 title("이름 — 효과")을 data-title 로 옮긴다
+      //    (엔진이 언어 전환 등으로 다시 넣어도 다시 옮긴다. 낭독기용 aria-label 은 그대로)
+      function untitle() {
+        var bs = bar.querySelectorAll('.tool-btn[title]');
+        for (var i = 0; i < bs.length; i++) { bs[i].setAttribute('data-title', bs[i].getAttribute('title')); bs[i].removeAttribute('title'); }
+      }
+      new MutationObserver(function () { untitle(); count(); })
+        .observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['title', 'data-group', 'data-state'] });
+      untitle(); count();
+      function fillHint() {
+        if (!hint || hint.getAttribute('data-source') === 'engine') return;
+        untitle();
+        var b = hov || bar.querySelector('[aria-pressed="true"]');
+        var n = hint.querySelector('[data-slot="name"]'), h = hint.querySelector('[data-slot="hint"]');
+        if (!b || !n || !h) return;
+        var t = b.getAttribute('data-title') || b.getAttribute('title') || '', i = t.indexOf(' — ');
+        var name = i >= 0 ? t.slice(0, i) : (b.getAttribute('aria-label') || t), text = i >= 0 ? t.slice(i + 3) : '';
+        if (b.hasAttribute('data-effect')) { text = b.getAttribute('data-effect'); name = b.getAttribute('aria-label') || name; }   // 엔진이 주는 효과 한 줄이 있으면 그것을 쓴다
+        if (n.textContent !== name) n.textContent = name;
+        if (h.textContent !== text) h.textContent = text;
+      }
+      // 도구 안내 말풍선: 선택된 도구 칸 바로 위에 붙고(꼬리가 그 칸을 가리킨다), 고른 직후 잠깐 보였다 사라진다.
+      // 화면 끝에서는 안쪽으로 밀려 들어오되 꼬리는 도구를 가리킨다. 선택 도구가 트레이 밖으로 넘어가 있으면 가운데에 꼬리 없이.
+      var ht = 0, hov = null;                 // hov = 마우스가 올라가 있는 도구 칸(마우스 기기만). 있으면 그 도구를 안내한다
+      function placeHint() {
+        if (!hint) return;
+        var wr = hint.parentNode.getBoundingClientRect(), hw = hint.offsetWidth, W = wr.width;
+        if (!hw || !W) return;
+        var b = hov || bar.querySelector('[aria-pressed="true"]'), cx = W / 2, tail = false;
+        if (b) {
+          var r = b.getBoundingClientRect(), br = bar.getBoundingClientRect(), c = r.left + r.width / 2;
+          if (c > br.left + 10 && c < br.right - 10) { cx = c - wr.left; tail = true; }
+        }
+        var left = Math.max(8, Math.min(W - hw - 8, cx - hw / 2));
+        hint.style.setProperty('--hx', Math.round(left) + 'px');
+        hint.style.setProperty('--tail-x', Math.round(Math.max(16, Math.min(hw - 16, cx - left))) + 'px');
+        hint.setAttribute('data-tail', tail ? 'on' : 'off');
+      }
+      function hideHint() { if (hint) hint.removeAttribute('data-show'); }
+      function showHint() {
+        if (!hint || document.body.getAttribute('data-screen') !== 'dig') return;
+        placeHint();
+        hint.setAttribute('data-show', '');
+        clearTimeout(ht);
+        ht = setTimeout(hideHint, 2800);
+      }
+      var first = true;
+      new MutationObserver(function (list) {
+        var sel = false;
+        for (var k = 0; k < list.length; k++) {
+          if (list[k].type === 'childList' || list[k].target.getAttribute('aria-pressed') === 'true') sel = true;
+        }
+        if (sel) { center(!first); first = false; fillHint(); showHint(); }
+        more();
+      }).observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+      bar.addEventListener('scroll', function () { more(); placeHint(); }, { passive: true });
+      // 이미 고른 도구를 다시 누르거나 도움말(?)을 누르면 다시 보인다. 발굴판을 만지면 바로 사라진다
+      // 잠긴 도구 칸을 누르면 구매 창이 뜨므로 말풍선은 띄우지 않는다
+      bar.addEventListener('click', function (e) {
+        var tb = e.target.closest && e.target.closest('.tool-btn');
+        if (!tb) return;
+        hov = null;
+        if (tb.getAttribute('data-state') === 'locked') { hideHint(); return; }
+        fillHint(); showHint();
+      });
+      // 마우스를 올리면 그 도구의 이름·사용법을 말풍선으로 (칸 밑 이름 글자를 뺀 대신). 벗어나면 선택 도구로 돌아가 사라진다
+      bar.addEventListener('pointerover', function (e) {
+        if (e.pointerType !== 'mouse') return;
+        var b = e.target.closest && e.target.closest('.tool-btn');
+        if (!b || b === hov) return;
+        hov = b; fillHint(); placeHint();
+        if (hint) hint.setAttribute('data-show', '');
+        clearTimeout(ht);
+      });
+      bar.addEventListener('pointerleave', function () {
+        if (!hov) return;
+        hov = null; hideHint();
+        setTimeout(function () { if (!hov) { fillHint(); placeHint(); } }, 300);
+      });
+      // 추천 도구(data-recommend="true")가 트레이 밖으로 넘어가 있으면 그 칸으로 부드럽게 넘긴다
+      new MutationObserver(function () {
+        var b = bar.querySelector('[data-recommend="true"]');
+        if (!b) return;
+        var br = bar.getBoundingClientRect(), r = b.getBoundingClientRect();
+        if (r.left >= br.left + 6 && r.right <= br.right - 6) return;
+        var left = bar.scrollLeft + (r.left - br.left) - (br.width - r.width) / 2;
+        try { bar.scrollTo({ left: left, behavior: 'smooth' }); } catch (e) { bar.scrollLeft = left; }
+      }).observe(bar, { subtree: true, attributes: true, attributeFilter: ['data-recommend'] });
+      var helpBtn = document.getElementById('btn-help'), stageEl = document.getElementById('stage');
+      if (helpBtn) helpBtn.addEventListener('click', showHint);
+      if (stageEl) stageEl.addEventListener('pointerdown', hideHint, { passive: true });
+      new MutationObserver(function () { if (document.body.getAttribute('data-screen') === 'dig') setTimeout(showHint, 500); else hideHint(); })
+        .observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+      bar.addEventListener('wheel', function (e) {
+        if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || bar.scrollWidth <= bar.clientWidth) return;
+        bar.scrollLeft += e.deltaY; e.preventDefault();
+      }, { passive: false });
+      var rt = 0;
+      function relayout() { more(); center(false); placeHint(); clearTimeout(rt); rt = setTimeout(function () { more(); placeHint(); }, 250); }
+      if (window.ResizeObserver) new ResizeObserver(relayout).observe(bar);
+      window.addEventListener('resize', relayout);
+      more();
+    })();
+  </script>
+
+  <!-- 표시 전용(UI/UX부): 홈 화면의 겉모습만 다룬다. 게임 상태는 건드리지 않는다.
+       1) 배경 영상(CONTRACTS §6): 화면 방향에 맞는 mp4 하나만. 파일이 있는지 먼저 확인(HEAD)하고 있을 때만 붙인다.
+          홈 화면이고, 움직임 줄이기가 아니고, 탭이 보일 때만 재생. 재생 중에만 #home-bg[data-video="on"].
+          없거나 실패하면 조용히 정지 그림으로 남는다.
+       2) 키트 이름판 글자 맞춤 · 카드 일러스트 · 잠긴 카드 반짝임
+       3) 묶음 탭(쉬움 / 보통 / 어려움): 스크립트 맨 위 GROUPS 설정, 동작은 "5) 묶음 탭" -->
+  <script>
+    (function () {
+      /* ===== 홈 묶음 탭 설정 — 묶는 기준을 바꾸려면 여기만 고친다 =====
+         attr : 엔진이 홈 카드(#kit-grid .kit-card)에 싣는 속성. 값이 tabs 의 id 와 같은 카드가 그 탭에 묶인다.
+         tabs : 탭 순서. key = 사전 키(assets/ui/i18n/*.json), text = 한국어 기본 글자. 카드가 한 장도 없는 탭은 보이지 않는다.
+         테마 기준으로 바꿀 때: attr 를 'data-theme', label 을 { key: 'ui.home.kits', text: '발굴 키트' } 로, tabs 를 아래 주석의 다섯 줄로 */
+      var GROUPS = {
+        attr: 'data-level',
+        label: { key: 'ui.home.tabs', text: '난이도' },
+        tabs: [
+          { id: 'easy',   key: 'ui.level.easy',   text: '쉬움' },
+          { id: 'normal', key: 'ui.level.normal', text: '보통' },
+          { id: 'hard',   key: 'ui.level.hard',   text: '어려움' }
+          /* 테마 기준:
+          { id: 'fossil', key: 'ui.theme.fossil', text: '화석·고생물' },
+          { id: 'gold',   key: 'ui.theme.gold',   text: '금·보석' },
+          { id: 'east',   key: 'ui.theme.east',   text: '동양' },
+          { id: 'egypt',  key: 'ui.theme.egypt',  text: '이집트·고대' },
+          { id: 'sacred', key: 'ui.theme.sacred', text: '종교·성물' } */
+        ]
+      };
+      var bg = document.getElementById('home-bg'), v = document.getElementById('home-bg-video');
+      if (bg && v && window.fetch && window.matchMedia) {
+        var still = matchMedia('(prefers-reduced-motion: reduce)'), port = matchMedia('(orientation: portrait)');
+        var known = {}, cur = '';
+        // 고른 배경(위 #home-bg 바로 아래 스크립트의 window.__homeBg)의 방향별 영상. 영상이 없는 방향은 '' → 정지 그림만
+        function file() {
+          var o = port.matches ? 'portrait' : 'landscape', hb = window.__homeBg;
+          if (hb && hb.video) return hb.video[o] || '';
+          return 'assets/backgrounds/home_' + o + '.mp4';
+        }
+        function drop() {
+          bg.removeAttribute('data-video');
+          if (cur) { cur = ''; try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }
+        }
+        function sync() {
+          var on = !still.matches && !document.hidden && document.body.getAttribute('data-screen') === 'home';
+          if (!on) { if (still.matches) drop(); else if (cur) v.pause(); return; }
+          var f = file();
+          if (!f || known[f] === false) { drop(); return; }
+          if (known[f] === undefined) {
+            known[f] = null;
+            fetch(f, { method: 'HEAD' }).then(function (r) {
+              known[f] = r.ok && /^video\//.test(r.headers.get('content-type') || 'video/');
+            }, function () { known[f] = false; }).then(sync);
+            return;
+          }
+          if (known[f] === null) return;
+          if (cur !== f) { bg.removeAttribute('data-video'); cur = f; v.src = f; v.load(); }
+          // 조선(동양) 배경은 1.5배 천천히 (사용자 지시 2026-12-02). load() 가 재생 속도를 되돌리므로 매번 다시 넣는다
+          v.defaultPlaybackRate = v.playbackRate = bg.getAttribute('data-bg') === 'joseon' ? 1 / 1.25 : 1;   // 2026-12-03: 1.5 → 1.25배 느리게 (새 영상은 안개·낙엽이 이미 느림)
+          var p = v.play();
+          if (p && p.catch) p.catch(function () {});
+        }
+        v.muted = true;
+        v.addEventListener('playing', function () { if (cur) bg.setAttribute('data-video', 'on'); });
+        v.addEventListener('pause', function () { bg.removeAttribute('data-video'); });
+        v.addEventListener('error', function () { if (cur) { known[cur] = false; drop(); } });
+        function listen(mq) { if (mq.addEventListener) mq.addEventListener('change', sync); else if (mq.addListener) mq.addListener(sync); }
+        listen(still); listen(port);
+        document.addEventListener('visibilitychange', sync);
+        if (window.MutationObserver) new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+        sync();
+      }
+
+      // 메뉴 줄 맞춤: 라벨은 늘 한 줄. 줄 전체가 자리(로고 옆 또는 화면 폭)를 넘으면 모든 라벨 글자를 함께 줄인다(--nav-fit, 0.7 까지)
+      var nav = document.querySelector('.home-nav'), logo = document.querySelector('.home-logo__art'), navBusy = false;
+      function fitNav() {
+        if (!nav || navBusy || !nav.offsetWidth) return;
+        navBusy = true;
+        var k = 1, head = nav.parentNode, hcs = getComputedStyle(head);
+        var labs = nav.querySelectorAll('.nav-btn__label');
+        for (;;) {
+          nav.style.setProperty('--nav-fit', k.toFixed(2));
+          nav.style.setProperty('--nav-lab', '0px');
+          for (var i = 0, w = 0; i < labs.length; i++) w = Math.max(w, labs[i].getBoundingClientRect().width);
+          nav.style.setProperty('--nav-lab', Math.ceil(w + 2) + 'px');   // 다섯 칸 모두 가장 긴 라벨 폭 이상
+          var r = nav.getBoundingClientRect(), hr = head.getBoundingClientRect(), lim = hr.left + parseFloat(hcs.paddingLeft), rlim = hr.right - parseFloat(hcs.paddingRight);
+          if (logo) { var lr = logo.getBoundingClientRect(); if (lr.width && lr.bottom > r.top + 2 && lr.top < r.bottom - 2 && lr.right < r.right) lim = lr.right + 8; }
+          if ((r.left >= lim - 0.5 && r.right <= rlim + 0.5) || k <= 0.7) break;   // 왼쪽(로고)·오른쪽(휴대폰 가로의 돌판 쪽) 모두 자리 안
+
+          k -= 0.04;
+        }
+        navBusy = false;
+      }
+      if (nav && window.MutationObserver) {
+        new MutationObserver(fitNav).observe(nav, { childList: true, subtree: true, characterData: true });
+        window.addEventListener('resize', fitNav);
+        if (logo) logo.addEventListener('load', fitNav);
+        if (window.ResizeObserver) {         // 글꼴이 늦게 들어와 라벨 폭이 바뀌면 다시 맞춘다
+          var nro = new ResizeObserver(function () { requestAnimationFrame(fitNav); }), nl = nav.querySelectorAll('.nav-btn__label');
+          for (var ni = 0; ni < nl.length; ni++) nro.observe(nl[ni]);
+        }
+        if (document.fonts) {
+          if (document.fonts.ready) document.fonts.ready.then(fitNav);
+          if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fitNav);
+        }
+        fitNav();
+      }
+
+      var grid = document.getElementById('kit-grid'), dots = document.getElementById('kit-dots');
+      if (!grid || !dots || !window.MutationObserver) return;
+      var main = grid.parentNode;
+      function more() {
+        var max = grid.scrollWidth - grid.clientWidth, x = grid.scrollLeft, m = [];
+        if (max > 4 && x > 4) m.push('start');
+        if (max > 4 && x < max - 4) m.push('end');
+        m = m.join(' ');
+        if (main.getAttribute('data-more') !== m) main.setAttribute('data-more', m);
+      }
+      // 이름판 맞춤: 한 언어 안에서 모든 카드의 이름 글자 크기를 같게 한다.
+      //  1) 한 줄 기준으로 가장 긴 이름이 이름 칸 폭의 92% 에 들어가는 배율을 구해 격자에 --kit-name-fit 로 한 번 넣는다.
+      //  2) 그 배율이 0.682(카드 폭의 7.5%) 아래면 격자 전체를 두 줄 허용(data-name-lines="2")으로 바꾸고,
+      //     모든 이름이 칸(폭·높이)에 들어가는 가장 큰 배율을 찾는다(0.5 아래로는 줄이지 않는다).
+      var fitting = false;
+      function fit() {
+        var names = grid.querySelectorAll('.kit-card__name');
+        if (!names.length || fitting) return;
+        fitting = true;
+        grid.setAttribute('data-fit', '');   // 재는 동안은 다른 탭의 카드도 펼친다(이름 글자 크기가 탭마다 달라지지 않게). 같은 프레임 안에서 끝난다
+        var r = document.createRange(), i, s1 = 1;
+        grid.removeAttribute('data-name-lines');
+        grid.style.setProperty('--kit-name-fit', '1');
+        for (i = 0; i < names.length; i++) {
+          var av = names[i].clientWidth * 0.92;
+          if (!av || !names[i].firstChild) continue;
+          r.selectNodeContents(names[i]);
+          s1 = Math.min(s1, av / (r.getBoundingClientRect().width * 1.04));
+        }
+        if (s1 >= 0.682) grid.style.setProperty('--kit-name-fit', s1.toFixed(3));
+        else {
+          grid.setAttribute('data-name-lines', '2');
+          var s2 = 0.86, ok = false;
+          while (!ok && s2 >= 0.5) {
+            grid.style.setProperty('--kit-name-fit', s2.toFixed(3));
+            ok = true;
+            for (i = 0; i < names.length; i++) {
+              if (!names[i].firstChild) continue;
+              r.selectNodeContents(names[i]);
+              var rc = r.getClientRects(), tops = [], wmax = 0, lh = parseFloat(getComputedStyle(names[i]).lineHeight);
+              for (var q = 0; q < rc.length; q++) { if (rc[q].width < 0.5) continue; wmax = Math.max(wmax, rc[q].width); if (tops.every(function (t) { return Math.abs(t - rc[q].top) > 2; })) tops.push(rc[q].top); }
+              // 두 줄 이내, 줄 높이 합이 이름판 높이 안, 가장 긴 줄이 칸 폭의 92% 안
+              if (tops.length > 2 || tops.length * lh > names[i].clientHeight + 0.5 || wmax > names[i].clientWidth * 0.92) { ok = false; break; }
+            }
+            if (!ok) s2 -= 0.03;
+          }
+          if (!ok && s1 > 0.5) { grid.removeAttribute('data-name-lines'); grid.style.setProperty('--kit-name-fit', s1.toFixed(3)); }
+        }
+        // 두 줄로 접힌 이름은 글자를 0.8배로 줄인다 (사용자 지시 2026-12-02). 표시는 줄이기 전의 줄 수로 정한다
+        for (i = 0; i < names.length; i++) names[i].removeAttribute('data-lines');
+        if (grid.getAttribute('data-name-lines') === '2') {
+          var two = [];
+          for (i = 0; i < names.length; i++) {
+            if (!names[i].firstChild) continue;
+            r.selectNodeContents(names[i]);
+            var rc2 = r.getClientRects(), tp = [];
+            for (var q2 = 0; q2 < rc2.length; q2++) { if (rc2[q2].width < 0.5) continue; if (tp.every(function (t) { return Math.abs(t - rc2[q2].top) > 2; })) tp.push(rc2[q2].top); }
+            if (tp.length >= 2) two.push(names[i]);
+          }
+          for (i = 0; i < two.length; i++) two[i].setAttribute('data-lines', '2');
+        }
+        grid.removeAttribute('data-fit');
+        fitting = false;
+      }
+      // 카드 일러스트: assets/kits/cards/<키트ID>.webp 가 있으면 창에 깐다(없으면 엔진이 넣은 썸네일 그대로).
+      // 키트마다 한 번만 확인한다. 엔진이 카드를 다시 만들어도(언어 전환 등) 결과를 다시 붙인다.
+      var art = {};
+      function applyArt(card) {
+        var id = card.getAttribute('data-kit');
+        if (!id || !/^[\w-]+$/.test(id)) return;
+        var url = new URL('assets/kits/cards/' + id + '.webp', document.baseURI).href;   // 절대 주소: CSS 변수 안의 상대 주소는 스타일시트 기준으로 풀릴 수 있다
+        function on() { card.style.setProperty('--card-art', 'url("' + url + '")'); card.setAttribute('data-art', 'on'); }
+        if (art[id] === true) { on(); return; }
+        if (art[id] !== undefined) return;
+        art[id] = null;
+        var im = new Image();
+        im.onload = function () { art[id] = true; var c = grid.querySelectorAll('.kit-card[data-kit="' + id + '"]'); for (var i = 0; i < c.length; i++) applyArt(c[i]); };
+        im.onerror = function () { art[id] = false; };
+        im.src = url;
+      }
+      // 5) 묶음 탭 (맨 위 GROUPS): 엔진이 한 덩어리로 넣은 카드를 묶음 순서로 다시 놓고, 묶음마다 제목(.kit-group)을 끼운다.
+      //    넘기기(PC·태블릿 가로): 켜진 탭의 카드만 보인다(나머지는 data-off). 줄·칸 수는 장수에 맞춰 --cols · --rows 로 준다(6장까지 한 줄, 넘으면 두 줄).
+      //    스크롤(세로 화면 = #screen-home 이 스크롤, 휴대폰 가로 = #home-main 이 스크롤): 탭을 누르면 그 묶음으로 이동, 스크롤하면 지나는 묶음의 탭이 켜진다.
+      //    엔진이 카드를 다시 만들어도(#kit-grid 다시 채움) build() 가 다시 정리한다. 켜진 탭은 그대로.
+      var tabsEl = document.getElementById('kit-tabs'), screenEl = document.getElementById('screen-home');
+      var mm = function (q, d) { return window.matchMedia ? matchMedia(q) : { matches: d }; };
+      var pagesMq = mm('(orientation: landscape) and (min-height: 501px)', true), portMq = mm('(orientation: portrait)', false), calmMq = mm('(prefers-reduced-motion: reduce)', false);
+      var G = GROUPS.tabs, curG = 0, tabEls = [], heads = [], counts = [], lockSpy = 0;
+      function pages() { return pagesMq.matches; }
+      function scroller() { return portMq.matches ? screenEl : main; }
+      function groupOf(card) {
+        var v = card.getAttribute(GROUPS.attr);
+        for (var i = 0; i < G.length; i++) if (G[i].id === v) return i;
+        return 0;                                  // 모르는 값은 첫 묶음에 (카드가 사라지지 않게)
+      }
+      if (tabsEl) {
+        tabsEl.setAttribute('aria-label', GROUPS.label.text);
+        tabsEl.setAttribute('data-i18n-attr', 'aria-label:' + GROUPS.label.key);
+        G.forEach(function (g, i) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'kit-tab'; b.id = 'kit-tab-' + g.id;
+          b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'kit-grid');
+          b.setAttribute('data-group', g.id); b.setAttribute('data-sfx', 'select'); b.setAttribute('data-i18n', g.key);
+          b.textContent = g.text; b.hidden = true;
+          b.addEventListener('click', function () { goGroup(i, true); });
+          tabsEl.appendChild(b); tabEls.push(b);
+          var h = document.createElement('h3');
+          h.className = 'kit-group'; h.setAttribute('data-group', g.id); h.textContent = g.text;
+          heads.push(h);
+        });
+        // 탭 줄 안에서 ←→ (탭 목록 표준 조작). 화살표 단추는 없다
+        tabsEl.addEventListener('keydown', function (e) {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          var d = e.key === 'ArrowLeft' ? -1 : 1, k = curG;
+          do { k += d; } while (k >= 0 && k < G.length && !counts[k]);
+          if (k < 0 || k >= G.length) return;
+          e.preventDefault(); goGroup(k, true); tabEls[k].focus();
+        });
+        // 언어가 바뀌면 탭 글자가 바뀐다 → 묶음 제목도 같은 글자로
+        new MutationObserver(function () {
+          for (var i = 0; i < G.length; i++) if (heads[i].textContent !== tabEls[i].textContent) heads[i].textContent = tabEls[i].textContent;
+        }).observe(tabsEl, { childList: true, subtree: true, characterData: true });
+      }
+      function arrange() {
+        if (!tabsEl) return;
+        var cards = grid.querySelectorAll(':scope > .kit-card'), by = [], want = [], i, k;
+        for (i = 0; i < G.length; i++) by.push([]);
+        for (i = 0; i < cards.length; i++) by[groupOf(cards[i])].push(cards[i]);
+        for (i = 0; i < G.length; i++) {
+          counts[i] = by[i].length;
+          tabEls[i].hidden = !counts[i];
+          if (!counts[i]) continue;
+          want.push(heads[i]);
+          for (k = 0; k < by[i].length; k++) want.push(by[i][k]);
+        }
+        if (!counts[curG]) for (i = 0; i < G.length; i++) if (counts[i]) { curG = i; break; }
+        var same = want.length === grid.children.length;
+        for (i = 0; same && i < want.length; i++) same = grid.children[i] === want[i];
+        if (!same && cards.length) {
+          var f = document.createDocumentFragment();
+          for (i = 0; i < want.length; i++) f.appendChild(want[i]);
+          grid.appendChild(f);
+        }
+        paintGroup(false);
+      }
+      function paintGroup(moveTab) {
+        if (!tabsEl) return;
+        var cards = grid.querySelectorAll(':scope > .kit-card'), n = counts[curG] || 0, i;
+        for (i = 0; i < G.length; i++) {
+          tabEls[i].setAttribute('aria-selected', i === curG ? 'true' : 'false');
+          tabEls[i].tabIndex = i === curG ? 0 : -1;
+        }
+        for (i = 0; i < cards.length; i++) {
+          if (groupOf(cards[i]) === curG) cards[i].removeAttribute('data-off'); else cards[i].setAttribute('data-off', '');
+        }
+        var rows = n > 6 ? 2 : 1;
+        grid.style.setProperty('--rows', rows);
+        grid.style.setProperty('--cols', Math.max(4, Math.ceil(n / rows)));
+        if (moveTab !== false && tabsEl.scrollWidth > tabsEl.clientWidth) {
+          var t = tabEls[curG];
+          tabsEl.scrollTo({ left: Math.max(0, t.offsetLeft - (tabsEl.clientWidth - t.offsetWidth) / 2), behavior: calmMq.matches ? 'auto' : 'smooth' });
+        }
+      }
+      function topOfGroup(i) {
+        var sc = scroller();
+        return sc.scrollTop + heads[i].getBoundingClientRect().top - sc.getBoundingClientRect().top - tabsEl.offsetHeight;
+      }
+      function goGroup(i, fromTab) {
+        if (!counts[i]) return;
+        var changed = i !== curG;
+        curG = i;
+        paintGroup();
+        if (pages()) {
+          if (!changed) return;
+          fit();
+          // 새로 나온 카드가 아래에서 살짝 올라온다(누른 것에 대한 답, 한 번)
+          if (!calmMq.matches && Element.prototype.animate) {
+            var vis = grid.querySelectorAll(':scope > .kit-card:not([data-off])');
+            for (var k = 0; k < vis.length; k++) vis[k].animate([{ translate: '0 18px', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 260, delay: k * 35, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'backwards' });
+          }
+        } else if (fromTab) {
+          var first = true;
+          for (var q = 0; q < i; q++) if (counts[q]) first = false;
+          lockSpy = Date.now() + 1500;       // 부드럽게 이동하는 동안 스크롤 따라 탭 켜기가 앞서 튀지 않게 (이동이 끝나면 scrollend 가 바로 푼다)
+          scroller().scrollTo({ top: first ? 0 : Math.max(0, topOfGroup(i)), behavior: calmMq.matches ? 'auto' : 'smooth' });
+        }
+      }
+      function spy() {
+        if (!tabsEl || pages()) return;
+        var sc = scroller();
+        var stuck = sc.scrollTop > 0 && tabsEl.getBoundingClientRect().top <= sc.getBoundingClientRect().top + 1;
+        if (main.getAttribute('data-stuck') !== String(stuck)) main.setAttribute('data-stuck', String(stuck));
+        if (Date.now() < lockSpy) return;
+        var k = -1, last = -1;
+        for (var i = 0; i < G.length; i++) {
+          if (!counts[i] || !heads[i].parentNode) continue;
+          if (k < 0 || topOfGroup(i) <= sc.scrollTop + 24) k = i;
+          last = i;
+        }
+        if (sc.scrollTop > 0 && sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4) k = last;
+        if (k >= 0 && k !== curG) { curG = k; paintGroup(); }
+      }
+      if (tabsEl) {
+        screenEl.addEventListener('scroll', function () { requestAnimationFrame(spy); }, { passive: true });
+        main.addEventListener('scroll', function () { requestAnimationFrame(spy); }, { passive: true });
+        [screenEl, main].forEach(function (el) { el.addEventListener('scrollend', function () { lockSpy = 0; spy(); }); });
+        var onMode = function () {              // 화면 방향이 바뀌면 방식이 바뀐다 → 같은 묶음을 유지
+          screenEl.scrollTop = 0; main.scrollTop = 0; main.removeAttribute('data-stuck');
+          paintGroup(false); fit();
+          if (!pages() && curG > 0 && counts[curG]) { lockSpy = Date.now() + 300; scroller().scrollTop = Math.max(0, topOfGroup(curG)); }
+        };
+        [pagesMq, portMq].forEach(function (m) { if (m.addEventListener) m.addEventListener('change', onMode); else if (m.addListener) m.addListener(onMode); });
+      }
+      function build() {
+        arrange();
+        var cards = grid.querySelectorAll('.kit-card');
+        for (var ci = 0; ci < cards.length; ci++) applyArt(cards[ci]);
+        fit();
+        var n = grid.children.length, html = '';
+        for (var i = 0; i < n; i++) html += '<i></i>';
+        if (dots.childElementCount !== n) dots.innerHTML = html;
+        mark();
+      }
+      function mark() {
+        var c = grid.children, best = -1, bd = 1e9, mid = grid.getBoundingClientRect();
+        mid = mid.left + mid.width / 2;
+        for (var i = 0; i < c.length; i++) {
+          var r = c[i].getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid);
+          if (d < bd) { bd = d; best = i; }
+        }
+        for (var k = 0; k < dots.children.length; k++) dots.children[k].classList.toggle('on', k === best);
+        more();
+      }
+      // (반짝임 층 .kit-card__glint 안팎의 변화는 카드 내용이 아니므로 다시 짓지 않는다)
+      function isGlint(n) { return !!(n && n.nodeType === 1 && n.classList.contains('kit-card__glint')); }
+      new MutationObserver(function (list) {
+        for (var i = 0; i < list.length; i++) {
+          var m = list[i];
+          if (isGlint(m.target) || (m.type === 'childList' && (isGlint(m.addedNodes[0]) || isGlint(m.removedNodes[0])))) continue;
+          build(); return;
+        }
+      }).observe(grid, { childList: true, subtree: true, characterData: true });
+
+      // 4) 잠긴 카드의 반짝임(css/home.css "잠긴 카드의 반짝임"): 카드마다, 매번 다르게.
+      //    다음 반짝임까지 2.5~9초(난수), 종류도 난수(광택 스윕 / 별빛 한 점 / 별빛 두세 점), 별빛의 자리·크기·밝기·길이도 매번 다르다.
+      //    동시에 반짝이는 카드는 둘까지. 홈이 아닐 때·탭이 가려졌을 때·모달이 열렸을 때는 쉰다. 움직임 줄이기에서는 걸지 않는다.
+      (function () {
+        var calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+        var next = typeof WeakMap === 'function' ? new WeakMap() : null, busy = 0, timer = 0;
+        if (!next) return;
+        function rnd(a, b) { return a + Math.random() * (b - a); }
+        function glintOf(card) {
+          var g = card.querySelector('.kit-card__glint'), box = card.querySelector('.kit-card__box');
+          if (!g && box) {
+            g = document.createElement('span'); g.className = 'kit-card__glint'; g.setAttribute('aria-hidden', 'true');
+            g.addEventListener('animationend', function (e) {
+              if (e.target === g) g.removeAttribute('data-sweep');                   // 스윕(의사 요소)의 끝
+              else if (e.target.parentNode === g) g.removeChild(e.target);            // 별빛 한 점의 끝
+            });
+            box.insertBefore(g, box.querySelector('.kit-card__lock') || null);
+          }
+          return g;
+        }
+        function sweep(card) {
+          var g = glintOf(card); if (!g || calm.matches) return 0;
+          var d = rnd(0.9, 1.1);
+          g.removeAttribute('data-sweep'); void g.offsetWidth;
+          g.style.setProperty('--glint-dur', d.toFixed(2) + 's');
+          g.style.setProperty('--glint-o', rnd(0.7, 0.95).toFixed(2));
+          g.setAttribute('data-sweep', '');
+          return d;
+        }
+        function sparks(card, n) {
+          var g = glintOf(card); if (!g || calm.matches) return 0;
+          for (var i = 0, w = 0, end = 0; i < n; i++) {
+            var sp = document.createElement('i'), d = rnd(0.4, 0.9);
+            sp.className = 'kit-card__spark';
+            sp.style.cssText = 'left:' + rnd(12, 88).toFixed(1) + '%;top:' + rnd(12, 88).toFixed(1) + '%;--s:' + rnd(8, 15).toFixed(1) + 'cqi;--o:' + rnd(0.65, 1).toFixed(2) + ';--d:' + d.toFixed(2) + 's;--w:' + w.toFixed(2) + 's';
+            g.appendChild(sp);
+            end = Math.max(end, w + d); w += rnd(0.18, 0.5);
+          }
+          return end;
+        }
+        function play(card) {
+          var k = Math.random(), d = k < 0.4 ? sweep(card) : k < 0.75 ? sparks(card, 1) : sparks(card, Math.random() < 0.5 ? 2 : 3);
+          if (!d) return;
+          busy++; setTimeout(function () { busy--; }, d * 1000 + 80);
+          next.set(card, performance.now() + d * 1000 + rnd(2500, 9000));
+        }
+        function awake() {
+          return !calm.matches && !document.hidden && document.body.getAttribute('data-screen') === 'home' && !document.querySelector('.modal:not([hidden])');
+        }
+        function tick() {
+          timer = 0;
+          if (!awake()) return;                                   // 쉰다(다시 깨우는 것은 아래 감시자들)
+          var cards = grid.querySelectorAll('.kit-card[data-state="locked"]:not([data-soon])'), now = performance.now(), gr = grid.getBoundingClientRect();
+          for (var i = 0; i < cards.length && busy < 2; i++) {
+            var c = cards[(i + (now | 0)) % cards.length], t = next.get(c);
+            if (t === undefined) { next.set(c, now + rnd(600, 7000)); continue; }   // 처음에는 서로 엇갈리게
+            if (t > now) continue;
+            var r = c.getBoundingClientRect();
+            if (r.bottom < gr.top + 20 || r.top > gr.bottom - 20) { next.set(c, now + rnd(1500, 4000)); continue; }   // 화면 밖 카드는 건너뛴다
+            play(c);
+          }
+          if (cards.length) timer = setTimeout(tick, 320);
+        }
+        function wake() { if (!timer) timer = setTimeout(tick, 320); }
+        document.addEventListener('visibilitychange', wake);
+        new MutationObserver(wake).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+        new MutationObserver(wake).observe(document.getElementById('app'), { subtree: true, attributes: true, attributeFilter: ['hidden', 'data-state'] });
+        // hover(마우스): 스윕이 바로 한 번 지나간다
+        grid.addEventListener('pointerover', function (e) {
+          if (e.pointerType !== 'mouse') return;
+          var c = e.target.closest && e.target.closest('.kit-card[data-state="locked"]:not([data-soon])');
+          if (!c || (e.relatedTarget && c.contains(e.relatedTarget))) return;
+          var g = c.querySelector('.kit-card__glint');
+          if (g && g.hasAttribute('data-sweep')) return;
+          var d = sweep(c); if (d) next.set(c, performance.now() + d * 1000 + rnd(2500, 9000));
+        });
+        wake();
+      })();
+      grid.addEventListener('scroll', function () { requestAnimationFrame(mark); }, { passive: true });
+      grid.addEventListener('wheel', function (e) {
+        if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || grid.scrollWidth <= grid.clientWidth) return;
+        grid.scrollLeft += e.deltaY; e.preventDefault();
+      }, { passive: false });
+      window.addEventListener('resize', function () { fit(); mark(); });
+      if (window.ResizeObserver) new ResizeObserver(function () { fit(); mark(); }).observe(grid);
+      // 웹폰트가 들어온 뒤(처음, 그리고 언어 전환으로 한글·라틴 글꼴이 새로 들어올 때) 다시 잰다
+      if (document.fonts) {
+        if (document.fonts.ready) document.fonts.ready.then(fit);
+        if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fit);
+      }
+      build();
+    })();
+  </script>
+
+  <!-- 표시 전용(UI/UX부): 모달의 겉모습만 다룬다. 게임 상태는 건드리지 않는다.
+       0) 제목 판: 긴 제목의 글자 크기 맞춤(--title-fit)
+       1) 도움말 탭(조작/도구) 전환. 창이 열릴 때마다 첫 탭으로.
+       2) 도움말 도구 칸의 잠금 표시, 설명 툴팁(#ui-tip: [data-tip] 요소에 마우스를 올리면. 게이지는 눌러도 2.5초)
+       3) 구매 창: contents 슬롯이 "A, B, C" 글자로 오면 항목 span 으로 나누고(엔진은 이미 span 으로 준다), 해시태그 글자 크기 맞춤,
+          difficulty 슬롯에 data-level 이 없으면 글자의 ● 수로 붙인다.
+       4) 엽전 설명 창(#modal-coins): 엽전(#hud-coins)을 누르면 열고, 닫기 버튼·바깥 누름·Esc 로 닫는다. -->
+  <script>
+    (function () {
+      var $ = function (s, r) { return (r || document).querySelector(s); };
+      if (!window.MutationObserver) return;
+      /* 0) 제목 판 맞춤: 긴 제목은 글자를 0.6배까지 줄여 한 줄에 넣고, 그래도 넘치면 두 줄(data-wrap) */
+      //    닫기 버튼 사이 자리에 0.75배로도 안 들어가는 긴 제목은 먼저 닫기 버튼 아래 줄로 내려 패널 폭 전체를 쓴다(data-wide).
+      //    글자의 세로 위치는 실제 잉크(획) 범위를 재서 판의 보이는 윗면(판 높이의 6.5% ~ 85.7%) 한가운데에 맞춘다(--title-nudge).
+      var tcv = document.createElement('canvas').getContext('2d');
+      function titleRatio(h) {
+        var cs = getComputedStyle(h), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+        var sp = h.firstElementChild, room = h.clientWidth - pad, need = sp ? sp.getBoundingClientRect().width : h.scrollWidth - pad;   // 글자 폭은 안쪽 span 으로 잰다(가운데 정렬이라 양쪽으로 넘친다)
+        return need <= room + 0.5 ? 1 : room / need;
+      }
+      function titleNudge(h) {
+        var sp = h.firstElementChild;
+        h.style.removeProperty('--title-nudge');
+        if (!sp || !tcv || h.hasAttribute('data-wrap')) return;
+        var txt = (sp.textContent || '').trim(); if (!txt) return;
+        h.style.setProperty('--title-nudge', '0px');
+        var cs = getComputedStyle(sp), r = document.createRange(); r.selectNodeContents(sp);
+        var rc = r.getClientRects()[0]; if (!rc || !rc.height) return;
+        tcv.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+        var m = tcv.measureText(txt.replace(/[,.;_()\[\]gjpqy₩\/]/g, '') || txt);   // 아래로 내려오는 꼬리는 빼고 몸통으로 잰다
+        if (!(m.fontBoundingBoxAscent > 0)) return;
+        var base = rc.top + (rc.height - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
+        var ink = base + (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2, hr = h.getBoundingClientRect();
+        var d = hr.top + hr.height * 0.461 - ink;
+        h.style.setProperty('--title-nudge', Math.max(-4, Math.min(4, d)).toFixed(1) + 'px');
+      }
+      function fitTitle(h) {
+        if (!h.offsetParent) return;
+        h.removeAttribute('data-wrap'); h.removeAttribute('data-wide'); h.style.setProperty('--title-fit', '1');
+        var k = titleRatio(h);
+        if (k < 0.75 && h.parentNode.querySelector('.modal__close')) { h.setAttribute('data-wide', ''); k = titleRatio(h); }
+        if (k < 1) {
+          if (k >= 0.6) h.style.setProperty('--title-fit', (Math.floor(k * 100) / 100).toFixed(2));
+          else { h.style.setProperty('--title-fit', '0.8'); h.setAttribute('data-wrap', ''); }
+        }
+        titleNudge(h);
+      }
+      function fitTitles() { var hs = document.querySelectorAll('.modal:not([hidden]) .modal__title'); for (var i = 0; i < hs.length; i++) fitTitle(hs[i]); }
+      /* 0-1) 본문이 넘쳐 스크롤될 때 아래에 더 있다는 표시(.modal__body[data-more="down"]) */
+      function moreBody(b) {
+        var on = b.scrollHeight - b.clientHeight - b.scrollTop > 4;
+        if (on !== b.hasAttribute('data-more')) { if (on) b.setAttribute('data-more', 'down'); else b.removeAttribute('data-more'); }
+      }
+      function moreAll() { var bs = document.querySelectorAll('.modal:not([hidden]) .modal__body'); for (var i = 0; i < bs.length; i++) moreBody(bs[i]); }
+      document.addEventListener('scroll', function (e) { var b = e.target; if (b && b.classList && b.classList.contains('modal__body')) moreBody(b); }, true);
+      var fitMore = [];                    // 창이 보일 때·크기가 바뀔 때 함께 돌릴 맞춤 함수(구성품 글자, 도움말 이름)
+      function fitAll() { fitTitles(); for (var i = 0; i < fitMore.length; i++) fitMore[i](); moreAll(); }
+      var ftBusy = false;
+      new MutationObserver(function () { if (ftBusy) return; ftBusy = true; setTimeout(function () { fitAll(); ftBusy = false; }, 0); })
+        .observe(document.getElementById('app'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+      window.addEventListener('resize', fitAll);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll);
+      /* 0-2) 창이 열리면 포커스를 창 안으로(엔진이 이미 옮긴 창은 그대로), 닫히면 열기 전 자리로 돌려준다 */
+      var lastFocus = {};
+      new MutationObserver(function (list) {
+        for (var i = 0; i < list.length; i++) (function (el) {
+          if (!el.classList || !el.classList.contains('modal')) return;
+          if (!el.hidden) {
+            if (el.contains(document.activeElement)) return;
+            lastFocus[el.id] = document.activeElement;
+            setTimeout(function () {
+              if (el.hidden || el.contains(document.activeElement)) return;
+              var t = el.querySelector('.modal__actions .btn--primary:not([disabled]):not([hidden])') || el.querySelector('[role="tab"][aria-selected="true"]') || el.querySelector('.modal__close');
+              if (t) { try { t.focus({ preventScroll: true }); } catch (e) {} }
+            }, 0);
+          } else {
+            var p = lastFocus[el.id]; lastFocus[el.id] = null;
+            if (p && p !== document.body && document.contains(p) && p.offsetParent && (document.activeElement === document.body || el.contains(document.activeElement))) { try { p.focus({ preventScroll: true }); } catch (e) {} }
+          }
+        })(list[i].target);
+      }).observe(document.getElementById('app'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+
+      /* 1) 탭 */
+      var help = $('#modal-help'), tabs = $('#help-tabs');
+      function showTab(name) {
+        if (!tabs) return;
+        var list = tabs.querySelectorAll('.help-tab');
+        for (var i = 0; i < list.length; i++) {
+          var on = list[i].getAttribute('data-tab') === name, pn = document.getElementById(list[i].getAttribute('aria-controls'));
+          list[i].setAttribute('aria-selected', on ? 'true' : 'false');
+          list[i].tabIndex = on ? 0 : -1;
+          if (pn) pn.hidden = !on;
+        }
+        var body = $('.help-body', help); if (body) body.scrollTop = 0;
+        fitHelp(); moreAll();
+      }
+      // 도구 이름 맞춤: 가장 긴 낱말이 이름 칸보다 넓으면 모든 이름 글자를 함께 줄인다(--help-fit, 0.8 까지)
+      function fitHelp() {
+        var list = $('#help-tools'); if (!list || !list.offsetParent) return;
+        list.style.setProperty('--help-fit', '1');
+        var names = list.querySelectorAll('.help-tool__name'), k = 1, r = document.createRange();
+        for (var i = 0; i < names.length; i++) {
+          if (!names[i].firstChild) continue;
+          r.selectNodeContents(names[i]);
+          var rc = r.getClientRects(), w = 0, a = names[i].clientWidth;
+          for (var j = 0; j < rc.length; j++) w = Math.max(w, rc[j].width);
+          if (a && w > a) k = Math.min(k, a / w);
+        }
+        if (k < 1) list.style.setProperty('--help-fit', Math.max(0.8, Math.floor(k * 100) / 100).toFixed(2));
+      }
+      fitMore.push(fitHelp);
+      if (tabs) {
+        tabs.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.help-tab'); if (b) showTab(b.getAttribute('data-tab')); });
+        tabs.addEventListener('keydown', function (e) {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          var list = [].slice.call(tabs.querySelectorAll('.help-tab')), i = list.indexOf(document.activeElement);
+          if (i < 0) return;
+          var n = list[(i + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length];
+          showTab(n.getAttribute('data-tab')); n.focus();
+        });
+        new MutationObserver(function () { if (!help.hidden) showTab('controls'); }).observe(help, { attributes: true, attributeFilter: ['hidden'] });
+      }
+      /* 2) 도구 칸: 잠긴 도구(도구함 버튼의 data-state="locked")는 같은 잠금 모양으로 */
+      var tools = $('#help-tools'), bar = $('#toolbar'), busy = false;
+      function dress() {
+        if (!tools || busy) return;
+        busy = true;
+        for (var i = 0; i < tools.children.length; i++) {
+          var li = tools.children[i], b = bar && bar.querySelector('[data-tool="' + li.getAttribute('data-tool') + '"]');
+          var lock = b && b.getAttribute('data-state') === 'locked';
+          if (lock) { if (li.getAttribute('data-state') !== 'locked') li.setAttribute('data-state', 'locked'); }
+          else if (li.getAttribute('data-state') === 'locked') li.removeAttribute('data-state');
+        }
+        busy = false;
+      }
+      if (tools) { new MutationObserver(dress).observe(tools, { childList: true }); dress(); }
+      /* 2-0) 도구 칸의 쓰임새(#help-tool-info): 칸을 누르면(키보드 Enter·Space 포함) 그 도구의 이름 + 효과 한 줄을 격자 아래에 고정해 적는다.
+              마우스를 올리면 잠깐 그 도구를 보여 주고, 벗어나면 누른 도구로 돌아간다. 창이 열릴 때마다 처음 안내로. */
+      var hinfo = $('#help-tool-info'), hpin = null;
+      function helpInfo(li) {
+        if (!hinfo) return;
+        var nmEl = $('.help-tool-info__name', hinfo), txEl = $('.help-tool-info__text', hinfo);
+        var nm = li ? ((li.querySelector('[data-slot="name"]') || {}).textContent || '').trim() : '';
+        if (!nm) { hinfo.removeAttribute('data-on'); return; }
+        var tb = bar && bar.querySelector('[data-tool="' + li.getAttribute('data-tool') + '"]');
+        var ef = ((li.querySelector('[data-slot="hint"]') || {}).textContent || '').trim() || (tb && tb.getAttribute('data-effect')) || '';
+        if (nmEl.textContent !== nm) nmEl.textContent = nm;
+        if (txEl.textContent !== ef) txEl.textContent = ef;
+        hinfo.setAttribute('data-on', '');
+      }
+      function helpPin(li) {
+        hpin = li;
+        if (tools) for (var i = 0; i < tools.children.length; i++) {
+          var c = tools.children[i];
+          if (c === li) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
+        }
+        helpInfo(li);
+        // 낮은 화면(360×640 급)에서는 설명 줄이 본문 스크롤 아래에 있을 수 있다 → 눌렀을 때 보이게 당겨 온다
+        if (li && hinfo.scrollIntoView) { try { hinfo.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { hinfo.scrollIntoView(false); } }
+      }
+      if (tools && hinfo) {
+        // 칸을 키보드로도 고를 수 있게(엔진이 칸을 다시 만들어도 다시 붙인다)
+        var kbd = function () { for (var i = 0; i < tools.children.length; i++) { var c = tools.children[i]; if (!c.hasAttribute('tabindex')) { c.tabIndex = 0; c.setAttribute('role', 'button'); } } };
+        new MutationObserver(kbd).observe(tools, { childList: true }); kbd();
+        tools.addEventListener('click', function (e) { var li = e.target.closest && e.target.closest('.help-tool'); if (li) helpPin(li); });
+        tools.addEventListener('keydown', function (e) {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          var li = e.target.closest && e.target.closest('.help-tool'); if (!li) return;
+          e.preventDefault(); helpPin(li);
+        });
+        tools.addEventListener('pointerover', function (e) {
+          if (e.pointerType !== 'mouse') return;
+          var li = e.target.closest && e.target.closest('.help-tool'); if (li) helpInfo(li);
+        });
+        tools.addEventListener('pointerleave', function () { helpInfo(hpin); });
+        // 언어가 바뀌어 이름·효과 글자가 새로 들어오면 고른 도구 글자도 새로
+        new MutationObserver(function () { helpInfo(hpin); }).observe(tools, { subtree: true, characterData: true, childList: true });
+        new MutationObserver(function () { if (!help.hidden) helpPin(null); }).observe(help, { attributes: true, attributeFilter: ['hidden'] });
+      }
+      /* 2-1) 설명 툴팁(#ui-tip): [data-tip] 요소에 마우스를 올리면 그 아래(화면 아래쪽 요소는 위)에. 게이지는 눌러도 2.5초 */
+      var utip = $('#ui-tip'), ut = 0, ucur = null;
+      if (utip) {
+        function tipShow(el, ms) {
+          var txt = el.getAttribute('data-tip');
+          if (!txt) return;
+          utip.textContent = txt;
+          utip.hidden = false; ucur = el;
+          var r = el.getBoundingClientRect(), pr = utip.offsetParent.getBoundingClientRect(), w = utip.offsetWidth, h = utip.offsetHeight;
+          var below = r.bottom + 8 + h < pr.bottom - 4 && r.top < pr.height * 0.6;
+          var left = Math.max(8, Math.min(pr.width - w - 8, r.left - pr.left + r.width / 2 - w / 2));
+          utip.style.left = Math.round(left) + 'px';
+          utip.style.top = Math.round(below ? r.bottom - pr.top + 8 : r.top - pr.top - h - 8) + 'px';
+          utip.setAttribute('data-side', below ? 'below' : 'above');
+          utip.style.setProperty('--tail-x', Math.round(r.left - pr.left + r.width / 2 - left) + 'px');
+          clearTimeout(ut); if (ms) ut = setTimeout(tipHide, ms);
+        }
+        function tipHide() { clearTimeout(ut); utip.hidden = true; ucur = null; }
+        document.addEventListener('pointerover', function (e) {
+          if (e.pointerType !== 'mouse') return;
+          var el = e.target.closest && e.target.closest('[data-tip]');
+          if (el && el !== ucur) tipShow(el, 0); else if (!el && ucur) tipHide();
+        });
+        document.addEventListener('pointerdown', function (e) {
+          var m = e.target.closest && e.target.closest('.meter[data-tip]');
+          if (m) tipShow(m, 2500); else if (ucur) tipHide();
+        }, true);
+        document.addEventListener('focusin', function (e) { var m = e.target.closest && e.target.closest('.meter[data-tip]'); if (m) tipShow(m, 2500); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ucur) tipHide(); });
+      }
+      /* 3) 구매 창 슬롯 다듬기 */
+      var kit = $('#modal-kit');
+      if (kit) {
+        var cont = $('[data-slot="contents"]', kit), cp = $('[data-slot="coin-price"]', kit), have = $('#kit-coin-have');
+        var lv = $('[data-slot="difficulty"]', kit), need = $('[data-slot="coin-need"]', kit), cb = $('#btn-kit-coin');
+        function esc(t) { return t.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+        function tidy() {
+          if (cont && !cont.firstElementChild && /\S/.test(cont.textContent)) {
+            cont.innerHTML = cont.textContent.split(/\s*,\s*/).filter(Boolean).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('');
+          }
+          if (lv && !lv.hasAttribute('data-level-src')) {
+            var n = (lv.textContent.match(/●/g) || []).length;
+            if (n && lv.getAttribute('data-level') !== String(n)) lv.setAttribute('data-level', String(n));
+          }
+        }
+        // 구성품 해시태그: 세 줄(휴대폰 가로는 두 줄) 안에 모두 보이게, 넘치면 모든 항목의 글자를 함께 줄인다(--tags-fit, 0.7 까지)
+        var low = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 520px)') : null;
+        fitMore.push(function () {
+          if (!cont || !cont.offsetParent || !cont.firstElementChild) return;
+          var max = low && low.matches ? 2 : 3, k = 1, c = cont.children;
+          for (;;) {
+            cont.style.setProperty('--tags-fit', k.toFixed(2));
+            var tops = [], wide = false;
+            for (var i = 0; i < c.length; i++) { if (tops.indexOf(c[i].offsetTop) < 0) tops.push(c[i].offsetTop); if (c[i].offsetWidth > cont.clientWidth + 0.5) wide = true; }
+            if ((tops.length <= max && !wide) || k <= 0.7) break;
+            k -= 0.05;
+          }
+        });
+        new MutationObserver(tidy).observe(kit, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-disabled', 'title'] });
+        tidy();
+      }
+      /* 4) 엽전 설명 창 */
+      var coinBtn = $('#hud-coins'), mc = $('#modal-coins');
+      if (coinBtn && mc) {
+        function coins(on) {
+          if (on) {
+            var n = $('[data-slot="coins"]', coinBtn), h = $('[data-slot="coins-balance"]', mc);
+            if (n && h && !h.hasAttribute('data-source')) h.textContent = n.textContent;
+            var list = $('#coins-kits'), tpl = $('#tpl-coin-kit');
+            if (list && tpl && list.getAttribute('data-source') !== 'engine') {
+              list.textContent = '';
+              var pr = document.querySelectorAll('#kit-grid .kit-card [data-slot="price"][data-currency="coin"]');
+              for (var i = 0; i < pr.length; i++) {
+                var card = pr[i].closest('.kit-card'), li = tpl.content.firstElementChild.cloneNode(true);
+                $('[data-slot="name"]', li).textContent = ($('[data-slot="name"]', card) || {}).textContent || '';
+                $('[data-slot="price"]', li).textContent = pr[i].textContent;
+                list.appendChild(li);
+              }
+            }
+          }
+          mc.hidden = !on;
+          coinBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+          if (on) { var c = $('#btn-coins-ok'); try { c.focus({ preventScroll: true }); } catch (e) {} } else { try { coinBtn.focus({ preventScroll: true }); } catch (e) {} }
+        }
+        coinBtn.addEventListener('click', function () { coins(true); });
+        mc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-action="coins-close"]')) coins(false); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !mc.hidden) coins(false); });
+      }
+    })();
+  </script>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

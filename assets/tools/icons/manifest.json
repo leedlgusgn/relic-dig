@@ -1,0 +1,26 @@
+{
+  "size": 192,
+  "icons": {
+    "chisel": {"file": "chisel.webp", "crop": [61, 35, 673], "fill": 0.806},
+    "woodchisel": {"file": "woodchisel.webp", "crop": [97, 66, 605], "fill": 0.725},
+    "nail": {"file": "nail.webp", "crop": [129, 38, 601], "fill": 0.72},
+    "knife": {"file": "knife.webp", "crop": [131, 68, 570], "fill": 0.682},
+    "brush": {"file": "brush.webp", "crop": [102, 69, 597], "fill": 0.715},
+    "wetbrush": {"file": "wetbrush.webp", "crop": [125, 71, 572], "fill": 0.685},
+    "blower": {"file": "blower.webp", "crop": [119, 53, 596], "fill": 0.714},
+    "water": {"file": "water.webp", "crop": [110, 154, 504], "fill": 0.604},
+    "dropper": {"file": "dropper.webp", "crop": [128, 62, 578], "fill": 0.693},
+    "drill": {"file": "drill.webp", "crop": [124, 56, 589], "fill": 0.706},
+    "wirebrush": {"file": "wirebrush.webp", "crop": [-1, 122, 647], "fill": 0.775},
+    "hammer": {"file": "hammer.webp", "crop": [107, 96, 627], "fill": 0.751},
+    "sponge": {"file": "sponge.webp", "crop": [156, 158, 455], "fill": 0.546},
+    "dualpick": {"file": "dualpick.webp", "crop": [110, 58, 600], "fill": 0.719},
+    "dualpick_brush": {"file": "dualpick_brush.webp", "crop": [100, 54, 613], "fill": 0.734},
+    "hand": {"file": "hand.webp", "crop": [104, -34, 691], "fill": 0.828},
+    "toothbrush": {"file": "toothbrush.webp", "crop": [30, 62, 676], "fill": 0.81},
+    "ultrasonic": {"file": "ultrasonic.webp", "crop": [128, 72, 567], "fill": 0.68},
+    "airscribe": {"file": "airscribe.webp", "crop": [120, 19, 621], "fill": 0.743},
+    "steamer": {"file": "steamer.webp", "crop": [127, 65, 576], "fill": 0.69},
+    "laser": {"file": "laser.webp", "crop": [122, 75, 577], "fill": 0.691}
+  }
+}

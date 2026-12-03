@@ -1,0 +1,1425 @@
+@charset "utf-8";
+/* ==========================================================================
+   발굴 화면 — 상단 바 · #stage · 도구 트레이 · 도구 안내 · 완료 버튼
+   #stage 는 상단 바와 도구 트레이에 가려지지 않는 "남은 공간 전부"다.
+   (치수·상태 표는 ui/UI_GUIDE.md)
+
+   배치 요약 — 도구 트레이는 모든 방향에서 하단 한 줄
+     A 세로              : 상단 바 2줄(버튼 줄 + 게이지 줄) / stage / 트레이(좌우로 쓸어 넘김)
+     B 가로·데스크톱     : 상단 바 1줄 / stage / 트레이(가운데 정렬, 넘치면 스크롤)
+     C 휴대폰 가로(낮음) : 상단 바가 stage 위 양 모서리에 뜨는 두 묶음 / stage / 낮은 트레이(아이콘만)
+                           → 세로 공간은 트레이 한 줄만 쓴다. 발굴판은 가운데 정사각형이라 모서리는 빈 탁자다.
+     C' 낮지만 폭이 좁은 가로(창 등): B와 같은 1줄 상단 바 + 낮은 트레이
+   ========================================================================== */
+
+.screen-dig {
+  display: grid;
+  grid-template:
+    "hud" auto
+    "stage" minmax(0, 1fr)
+    "tools" auto
+    / minmax(0, 1fr);
+  background: var(--bg-dig);
+  color: var(--on-dark);
+}
+
+/* ---------- 발굴 영역 ---------- */
+.stage-wrap {
+  grid-area: stage;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  container: stage / size;              /* 도구 안내·완료 버튼이 stage 의 모양(가로형/세로형)에 맞춰 자리를 잡는다 */
+}
+
+#stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;                   /* 모든 포인터 입력은 엔진이 처리 */
+  background:
+    radial-gradient(80% 80% at 50% 45%, var(--c-wood-700) 0%, var(--c-wood-900) 70%, var(--c-wood-950) 100%);
+  contain: strict;
+}
+
+#stage > canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* ==========================================================================
+   상단 바
+   ========================================================================== */
+.hud {
+  grid-area: hud;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template:
+    "exit name actions" var(--touch)
+    "meters meters meters" auto
+    / auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 3px;
+  min-width: 0;
+  padding: calc(var(--safe-t) + 4px) max(6px, var(--safe-r)) 8px max(8px, var(--safe-l));
+  /* 흙 단면 띠 (카드 프레임 아래 띠와 같은 재료): 금 간 면 + 윗모서리 빛 + 짙은 윤곽 */
+  background:
+    url("../assets/ui/stone.svg") 0 0 / 260px,
+    linear-gradient(180deg, var(--c-wood-600) 0%, var(--c-wood-700) 100%);
+  border-bottom: var(--edge-w) solid var(--edge);
+  box-shadow: inset 0 2px 0 rgba(255, 215, 160, 0.22), 0 4px 0 rgba(28, 12, 4, 0.35);
+}
+
+/* 세로·일반 가로에서는 묶음 상자를 풀어 .hud 격자에 직접 놓는다 (C 배치에서만 상자가 된다) */
+.hud__lead,
+.hud__info {
+  display: contents;
+}
+
+/* 나가기: 상단 왼쪽. 사암 돌 버튼(.slab 체계 — app.css). 좁으면 아이콘만 */
+.hud-exit {
+  --depth: 3px;
+  --crack-size: 170px;
+  grid-area: exit;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: var(--touch);
+  height: calc(var(--touch) - 6px);
+  margin-bottom: 6px;
+  padding: 0 12px 1px 8px;
+  border-radius: var(--r-sm);
+  color: var(--c-ink-900);
+  font-size: var(--fs-md);
+  white-space: nowrap;
+}
+
+.hud-exit .icon {
+  width: 22px;
+  height: 22px;
+  transform: scaleX(-1);               /* 화살표가 왼쪽(뒤)을 향하게 */
+}
+
+/* 키트 이름: 돌 글자. 영어처럼 길면 두 줄까지 접힌다 */
+.hud__name {
+  grid-area: name;
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 2px 4px;
+  color: var(--c-paper-50);
+  font-family: var(--font-title);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-title);
+  letter-spacing: var(--ls-title);
+  line-height: 1.08;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.hud__meters {
+  grid-area: meters;
+  display: flex;
+  gap: 14px;
+  min-width: 0;
+  padding: 0 6px 0 4px;
+}
+
+.hud__actions {
+  grid-area: actions;
+  display: flex;
+  flex: none;
+  gap: 5px;
+}
+
+/* 게이지: 돌에 판 홈 안에 채워지는 막대. JS가 --p (0..1) 와 [data-slot=pct] 글자를 설정한다 */
+.meter {
+  --p: 0;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--c-paper-50);
+  font-family: var(--font-title);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-tight);
+  white-space: nowrap;
+}
+
+.meter__label {
+  flex: none;
+  padding-bottom: 2px;
+}
+
+.meter__track {
+  position: relative;
+  flex: 1;
+  min-width: 18px;
+  height: 12px;
+  overflow: hidden;
+  border: 2px solid var(--edge);
+  border-radius: var(--r-pill);
+  background: var(--c-wood-950);
+  box-shadow: 0 1px 0 rgba(255, 215, 160, 0.3);
+}
+
+.meter__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--c-gold-400);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(42, 17, 0, 0.25);
+  transform: translateX(calc((var(--p) - 1) * 100%));
+  transition: transform 0.5s var(--ease-out), background-color 0.5s;
+}
+
+/* 발굴률: 주황 돌 */
+.meter--progress .meter__fill {
+  background: var(--c-gold-400);
+}
+
+/* 보존도: 잎색, 0.8 아래로 내려가며 구운 토기색 */
+.meter--preserve .meter__fill {
+  background: var(--c-moss-400);
+  background: color-mix(in srgb, var(--c-moss-400) clamp(0%, calc((var(--p) - 0.4) * 250%), 100%), var(--c-clay-500));
+}
+
+.meter__pct {
+  flex: none;
+  min-width: 2.9em;
+  padding-bottom: 2px;
+  color: var(--c-paper-50);
+  text-align: right;
+}
+
+/* 소리 버튼: aria-pressed="true" = 소리 켜짐, "false" = 음소거 */
+#btn-sound .icon-sound-off { display: none; }
+#btn-sound[aria-pressed="false"] .icon-sound-on { display: none; }
+#btn-sound[aria-pressed="false"] .icon-sound-off { display: inline-block; }
+#btn-sound[aria-pressed="false"] { --face-hi: var(--stone); --face: var(--stone-lo); --face-lo: #c98848; }
+
+/* ==========================================================================
+   도구 트레이 (하단 한 줄)
+   #tool-tray[data-more~="start|end"] : 그쪽으로 더 있다 (index.html 의 표시용 스크립트가 설정)
+   ========================================================================== */
+.toolbar-wrap {
+  --fade-l: 0px;
+  --fade-r: 0px;
+  grid-area: tools;
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  min-height: 0;
+  padding-bottom: var(--safe-b);
+  /* 도구 받침 = 나무 쟁반 (배경의 나무 상자): 널 이음매 + 결 + 윗모서리 빛 */
+  background:
+    repeating-linear-gradient(90deg, rgba(42, 17, 0, 0.45) 0 2px, rgba(255, 215, 160, 0.12) 2px 3px, transparent 3px 190px),
+    url("../assets/ui/grain.svg"),
+    linear-gradient(180deg, #9a5c2a 0%, #7c4118 55%, #643312 100%);
+  border-top: var(--edge-w) solid var(--edge);
+  box-shadow: inset 0 3px 0 rgba(255, 215, 160, 0.3), 0 -4px 0 rgba(28, 12, 4, 0.3);
+}
+
+.toolbar-wrap[data-more~="start"] { --fade-l: 34px; }
+.toolbar-wrap[data-more~="end"] { --fade-r: 34px; }
+
+/* 더 있다는 표시: 양끝의 작은 화살표 (누르는 버튼이 아니라 표시다) */
+.toolbar-wrap::before,
+.toolbar-wrap::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - var(--safe-b) / 2);
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  background-color: var(--c-paper-100);
+  -webkit-mask: url("../assets/ui/icon-chevron.svg") center / contain no-repeat;
+  mask: url("../assets/ui/icon-chevron.svg") center / contain no-repeat;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-med);
+}
+
+.toolbar-wrap::before {
+  left: max(1px, calc(var(--safe-l) - 4px));
+  transform: scaleX(-1);
+}
+
+.toolbar-wrap::after {
+  right: max(1px, calc(var(--safe-r) - 4px));
+}
+
+.toolbar-wrap[data-more~="start"]::before { opacity: 0.7; }
+.toolbar-wrap[data-more~="end"]::after { opacity: 0.7; animation: tray-nudge 2.6s var(--ease-soft) 0.8s 3; }
+
+@keyframes tray-nudge {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 4px 0; }
+}
+
+.toolbar {
+  display: flex;
+  gap: var(--tool-gap);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 10px max(12px, var(--safe-r)) 14px max(12px, var(--safe-l));
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;        /* 관성은 살리고, 멈출 때 가까운 칸에 가볍게 맞춘다 */
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  /* 더 있는 쪽만 흐리게 */
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+}
+
+.toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* 다 들어갈 만큼 넓으면 가운데 정렬 (넘칠 때는 여백이 0이 되어 왼쪽 끝부터 스크롤된다) */
+.toolbar > :first-child { margin-left: auto; }
+.toolbar > :last-child { margin-right: auto; }
+
+/* 도구 칸: 사암 돌 칸(.slab 체계 — app.css). 선택하면 주황 돌이 되어 살짝 들린다 */
+.tool-btn {
+  --crack-size: 190px;
+  --depth: 4px;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  width: var(--tool-w);
+  height: var(--tool-h);
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 2px 2px 3px;
+  border-radius: var(--r-md);
+  color: var(--c-ink-900);
+  scroll-snap-align: center;
+}
+
+.tool-btn:nth-child(3n + 2) { --crack-pos: 80% 20%; }
+.tool-btn:nth-child(3n + 3) { --crack-pos: 10% 90%; }
+
+.tool-btn__icon-wrap {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+}
+
+/* 스프라이트는 768² 프레임 가운데 약 70%만 차지하므로 조금 키운다 */
+.tool-btn__icon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scale(1.28);
+  transition: transform var(--dur-med) var(--ease-out);
+}
+
+/* 이름: 한국어는 한 줄, 영어처럼 길면 두 줄까지 접힌다(낱말 단위) */
+.tool-btn__name {
+  display: -webkit-box;
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  font-family: var(--font-title);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-title);
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  text-align: center;
+  text-shadow: var(--ts-carved);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+:root[data-lang="en"] .tool-btn__name {
+  font-size: var(--fs-2xs);
+}
+
+/* 선택된 도구: 주황 돌 + 등불빛 + 살짝 들림 */
+.tool-btn[aria-pressed="true"] {
+  --face-hi: var(--c-gold-200);
+  --face: var(--c-gold-300);
+  --face-lo: var(--c-gold-400);
+  --side: var(--c-gold-700);
+  --bevel: var(--bevel-gold);
+  --glow: 0 0 12px 3px rgba(255, 217, 138, 0.55);
+  z-index: 1;
+  transform: translateY(-4px);
+}
+
+.tool-btn[aria-pressed="true"] .tool-btn__icon {
+  transform: scale(1.4);
+}
+
+.tool-btn:disabled {
+  opacity: 0.4;
+}
+
+/* 묶음 구분선: 엔진이 data-group 을 주면, 묶음이 바뀌는 첫 칸 앞에 가는 선이 선다.
+   (탭으로 나누지 않는다 — 한 줄을 쓸어 넘기는 흐름과 숫자 단축키 순서를 지키기 위해) */
+.tool-btn[data-group="break"] + .tool-btn[data-group]:not([data-group="break"]),
+.tool-btn[data-group="scrape"] + .tool-btn[data-group]:not([data-group="scrape"]),
+.tool-btn[data-group="clean"] + .tool-btn[data-group]:not([data-group="clean"]),
+.tool-btn[data-group="special"] + .tool-btn[data-group]:not([data-group="special"]) {
+  margin-left: var(--tool-sep, 13px);
+}
+
+.tool-btn[data-group="break"] + .tool-btn[data-group]:not([data-group="break"])::after,
+.tool-btn[data-group="scrape"] + .tool-btn[data-group]:not([data-group="scrape"])::after,
+.tool-btn[data-group="clean"] + .tool-btn[data-group]:not([data-group="clean"])::after,
+.tool-btn[data-group="special"] + .tool-btn[data-group]:not([data-group="special"])::after {
+  content: "";
+  position: absolute;
+  top: 18%;
+  bottom: 18%;
+  left: calc(-7px - var(--tool-gap) / 2);
+  width: 1px;
+  background: rgba(42, 17, 0, 0.55);
+  box-shadow: 1px 0 0 rgba(255, 215, 160, 0.25);
+}
+
+/* 숫자 단축키 표시: 마우스·키보드 환경에서만 (엔진: 1~9, 0, - 가 1~11번째 도구) */
+@media (hover: hover) and (pointer: fine) {
+  .tool-btn::before {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    z-index: 1;
+    min-width: 15px;
+    padding: 1px 3px;
+    border-radius: 4px;
+    background: var(--edge);
+    color: var(--c-paper-100);
+    font-family: var(--font-title);
+    font-size: 0.625rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .tool-btn:nth-child(1)::before { content: "1"; }
+  .tool-btn:nth-child(2)::before { content: "2"; }
+  .tool-btn:nth-child(3)::before { content: "3"; }
+  .tool-btn:nth-child(4)::before { content: "4"; }
+  .tool-btn:nth-child(5)::before { content: "5"; }
+  .tool-btn:nth-child(6)::before { content: "6"; }
+  .tool-btn:nth-child(7)::before { content: "7"; }
+  .tool-btn:nth-child(8)::before { content: "8"; }
+  .tool-btn:nth-child(9)::before { content: "9"; }
+  .tool-btn:nth-child(10)::before { content: "0"; }
+  .tool-btn:nth-child(11)::before { content: "-"; }
+}
+
+/* ==========================================================================
+   도구 안내 (#tool-hint) — stage 위, 발굴판 바깥 여백에 뜬다. 누를 수 없다(pointer-events:none).
+   세로형 stage: 아래 가운데 한 줄 / 가로형 stage: 왼쪽 아래 여백에 두 줄
+   ========================================================================== */
+.tool-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  z-index: 3;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: calc(100% - 20px);
+  padding: 4px 13px 6px;
+  border: 2px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--c-wood-700);
+  box-shadow: inset 0 2px 0 rgba(255, 215, 160, 0.2), 0 3px 0 rgba(28, 12, 4, 0.45);
+  color: var(--on-dark);
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.tool-hint:has(.tool-hint__name:empty) {
+  display: none;
+}
+
+.tool-hint__name {
+  flex: none;
+  padding-bottom: 3px;
+  color: var(--c-gold-300);
+  font-family: var(--font-title);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-title);
+}
+
+.tool-hint__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tool-hint__text:empty {
+  display: none;
+}
+
+/* ---------- 완료 버튼 (stage 위에 뜬다 — 나타나도 stage 크기는 변하지 않는다) ---------- */
+.finish-btn {
+  position: absolute;
+  left: 50%;
+  bottom: 52px;                          /* 도구 안내 바로 위 */
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 24px 0 18px;
+  border: var(--edge-w) solid var(--edge);
+  border-radius: var(--r-pill);
+  background: linear-gradient(176deg, var(--c-gold-200) 0%, var(--c-gold-400) 50%, var(--c-gold-500) 100%);
+  box-shadow: var(--bevel-gold), 0 4px 0 var(--c-gold-700), 0 6.5px 0 var(--edge), var(--shadow-float);
+  color: var(--c-ink-900);
+  text-shadow: 0 1px 0 rgba(255, 244, 220, 0.7);
+  white-space: nowrap;
+  --fx: -50%;                           /* 가운데 정렬용. 가로형 stage 에서는 오른쪽 아래 모서리로 옮긴다 */
+  transform: translateX(var(--fx));
+  animation: finish-in 0.7s var(--ease-out) both;
+}
+
+.finish-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: var(--glow-gold);
+  animation: finish-breathe 3.6s ease-in-out infinite;
+}
+
+.finish-btn .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.finish-btn:active {
+  filter: brightness(0.95);
+  box-shadow: var(--bevel-gold), 0 1px 0 var(--c-gold-700), 0 3.5px 0 var(--edge);
+  transform: translateX(var(--fx)) translateY(3px);
+}
+
+@media (hover: hover) {
+  .finish-btn:hover { filter: brightness(1.06); }
+}
+
+@keyframes finish-in {
+  from { opacity: 0; transform: translateX(var(--fx)) translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateX(var(--fx)) translateY(0) scale(1); }
+}
+
+@keyframes finish-breathe {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+/* 가로형 stage: 발굴판(가운데 정사각형)의 좌우가 빈 탁자다 → 안내는 왼쪽 아래, 완료는 오른쪽 아래 */
+@container stage (min-aspect-ratio: 5/4) {
+  .tool-hint {
+    left: max(12px, calc(var(--safe-l) + 6px));
+    bottom: 12px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    max-width: max(116px, min(280px, calc((100cqw - 100cqh) / 2 - 20px)));
+    padding: 8px 12px 9px;
+    border-radius: var(--r-md);
+    white-space: normal;
+    transform: none;
+  }
+  .finish-btn {
+    --fx: 0%;
+    left: auto;
+    right: max(16px, calc(var(--safe-r) + 6px));
+    bottom: 16px;
+  }
+}
+
+/* ==========================================================================
+   A. 세로
+   ========================================================================== */
+@media (orientation: portrait) {
+  :root {
+    /* 5칸 반이 보이게: 반쯤 잘린 칸이 "더 있다"는 가장 분명한 표시다 */
+    --tool-w: clamp(56px, calc((100vw - 42px) / 5.5), 76px);
+    --tool-h: 76px;
+    --tool-gap: 7px;
+  }
+}
+
+/* 아주 좁은 세로 (320px 급): 4칸 반, 나가기는 아이콘만 */
+@media (orientation: portrait) and (max-width: 350px) {
+  :root {
+    --tool-w: calc((100vw - 36px) / 4.5);
+  }
+  .hud { column-gap: 4px; }
+  .hud-exit { padding: 0; }
+  .hud-exit__label { display: none; }
+  .hud__actions { gap: 3px; }
+  .hud__meters { gap: 8px; }
+  .meter { gap: 4px; }
+  .meter__pct { min-width: 0; }
+}
+
+/* 태블릿 세로 */
+@media (orientation: portrait) and (min-width: 600px) {
+  :root {
+    --tool-w: 80px;
+    --tool-h: 88px;
+    --tool-gap: 9px;
+  }
+  .hud {
+    grid-template:
+      "exit name meters actions" var(--touch)
+      / auto minmax(0, 1fr) minmax(0, 340px) auto;
+    column-gap: 14px;
+    padding-top: calc(var(--safe-t) + 8px);
+    padding-bottom: 8px;
+    padding-left: max(12px, var(--safe-l));
+    padding-right: max(10px, var(--safe-r));
+  }
+  .hud__name { font-size: var(--fs-lg); }
+  .meter { font-size: var(--fs-xs); }
+  .meter__track { height: 13px; }
+  .toolbar { padding-top: 12px; padding-bottom: 16px; }
+  .tool-hint { font-size: var(--fs-sm); bottom: 14px; }
+  .tool-hint__name { font-size: var(--fs-md); }
+  .finish-btn { bottom: 62px; }
+}
+
+/* ==========================================================================
+   B. 가로 (데스크톱 포함): 상단 바 1줄, 트레이는 가운데 정렬
+   ========================================================================== */
+@media (orientation: landscape) {
+  :root {
+    --tool-w: 84px;
+    --tool-h: clamp(70px, 10vh, 88px);
+    --tool-gap: 7px;
+  }
+
+  .hud {
+    grid-template:
+      "exit name meters . actions" var(--touch)
+      / auto minmax(0, 1fr) minmax(180px, 440px) minmax(0, 1fr) auto;
+    column-gap: 14px;
+    padding: calc(var(--safe-t) + 5px) max(10px, var(--safe-r)) 5px max(12px, var(--safe-l));
+  }
+
+  .hud__name { font-size: var(--fs-lg); }
+  .hud__meters { gap: var(--sp-5); padding: 0; }
+  .meter { font-size: var(--fs-xs); gap: 8px; }
+  .meter__track { height: 13px; }
+
+  /* 창이 좁아지면 칸이 60px 까지 줄어 한 줄에 다 선다. 그래도 넘치면 스크롤 */
+  .tool-btn {
+    flex: 0 1 var(--tool-w);
+    width: auto;
+    min-width: 60px;
+  }
+
+  .toolbar { padding-top: 11px; padding-bottom: 15px; }
+}
+
+@media (orientation: landscape) and (max-width: 760px) {
+  .hud {
+    grid-template:
+      "exit name meters actions" var(--touch)
+      / auto minmax(0, 1fr) minmax(150px, 1.4fr) auto;
+    column-gap: 10px;
+  }
+  .hud__meters { gap: 12px; }
+}
+
+/* ==========================================================================
+   C. 가로 + 낮은 화면 (휴대폰 가로): 트레이를 최소 높이로 (아이콘만, 이름은 도구 안내가 보여 준다)
+   ========================================================================== */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root {
+    --tool-w: 50px;
+    --tool-h: 46px;
+    --tool-gap: 5px;
+  }
+
+  .hud {
+    padding-top: calc(var(--safe-t) + 2px);
+    padding-bottom: 2px;
+  }
+  .hud__name { font-size: var(--fs-md); }
+
+  .toolbar {
+    padding: 6px max(8px, var(--safe-r)) 10px max(8px, var(--safe-l));
+  }
+
+  .tool-btn {
+    flex: none;
+    width: var(--tool-w);
+    min-width: var(--touch);
+    padding: 1px;
+    border-radius: var(--r-sm);
+  }
+
+  .tool-btn__name { display: none; }
+  .tool-btn__icon-wrap { border-radius: calc(var(--r-sm) - 2px); }
+
+  .tool-btn {
+    --depth: 3px;
+  }
+  .tool-btn[aria-pressed="true"] {
+    transform: translateY(-2px);
+  }
+
+  .tool-btn::before { display: none; }   /* 낮은 칸에서는 단축키 표시를 뺀다 */
+
+  .tool-hint {
+    bottom: 8px;
+    padding: 6px 10px 7px;
+    font-size: var(--fs-2xs);
+  }
+  .tool-hint__name { font-size: var(--fs-xs); }
+
+  .finish-btn {
+    min-height: 46px;
+    padding: 0 18px 0 14px;
+    font-size: var(--fs-md);
+    bottom: 10px;
+  }
+}
+
+/* 568px 급: 11칸(46px)이 스크롤 없이 한 줄에 선다 */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 620px) {
+  :root {
+    --tool-w: 46px;
+    --tool-gap: 4px;
+  }
+  .toolbar {
+    padding-left: max(6px, var(--safe-l));
+    padding-right: max(6px, var(--safe-r));
+  }
+}
+
+/* C. 충분히 납작한 화면(17:10 이상): 상단 바를 stage 위 양 모서리의 두 묶음으로 띄운다.
+   발굴판은 stage 가운데의 정사각형(한 변 ≈ stage 높이)이라 좌우 모서리는 빈 탁자다.
+   → 세로 공간은 트레이만 쓰고, "상단의 나가기 버튼"은 그대로 왼쪽 위에 있다. */
+@media (orientation: landscape) and (max-height: 520px) and (min-aspect-ratio: 17/10) {
+  .screen-dig {
+    grid-template:
+      "stage" minmax(0, 1fr)
+      "tools" auto
+      / minmax(0, 1fr);
+  }
+
+  .hud {
+    grid-area: stage;
+    align-self: start;
+    z-index: 4;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0;
+    padding: calc(var(--safe-t) + 6px) max(8px, var(--safe-r)) 0 max(8px, var(--safe-l));
+    border: 0;
+    background: none;
+    box-shadow: none;
+    pointer-events: none;               /* 묶음 사이의 빈 곳은 발굴 입력이 그대로 지나간다 */
+  }
+
+  .hud__lead,
+  .hud__actions {
+    display: flex;
+    align-items: center;
+    padding: 5px 6px 1px;
+    border: 2px solid var(--edge);
+    border-radius: var(--r-md);
+    background: url("../assets/ui/stone.svg") 0 0 / 260px, var(--c-wood-700);
+    box-shadow: inset 0 2px 0 rgba(255, 215, 160, 0.2), 0 3px 0 rgba(28, 12, 4, 0.45);
+    pointer-events: auto;
+  }
+
+  .hud__lead {
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .hud-exit {
+    padding: 0;
+  }
+  .hud-exit__label { display: none; }
+
+  .hud__info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    width: 90px;                         /* 568px 급에서 묶음 전체가 144px 안쪽: 넓은 판형 블록의 모서리를 덮지 않는다 */
+    min-width: 0;
+    padding: 0 4px 5px 4px;
+  }
+
+  .hud__name { display: none; }
+
+  .hud__meters {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .meter {
+    flex: none;
+    gap: 5px;
+    font-size: var(--fs-2xs);
+  }
+  .meter__track { height: 9px; min-width: 14px; }
+  .meter__pct { min-width: 2.5em; }
+}
+
+/* 납작하면서 폭이 넉넉하면 키트 이름도 묶음 안에 보인다 */
+@media (orientation: landscape) and (max-height: 520px) and (min-aspect-ratio: 17/10) and (min-width: 740px) {
+  .hud__info {
+    width: 148px;
+    gap: 2px;
+  }
+  .hud__name {
+    display: block;
+    font-size: var(--fs-xs);
+    line-height: 1.2;
+  }
+  .hud__meters { gap: 3px; }
+}
+
+/* ==========================================================================
+   확대·축소 (#zoom-controls) — stage 위, 발굴판 바깥 모서리의 작은 묶음
+   세로형 stage: 오른쪽 위 가로 묶음 / 가로형 stage: 오른쪽 가운데 세로 묶음
+   터치(주 포인터가 손가락): 핀치가 주 수단 → +/− 는 숨기고,
+   확대된 동안에만 배율 칩(누르면 원래대로)만 보인다
+   ========================================================================== */
+.zoom {
+  position: absolute;
+  top: 8px;
+  right: max(8px, var(--safe-r));
+  z-index: 3;
+  display: flex;
+  flex-direction: row-reverse;          /* 세로형: − 배율 + 순으로 보인다 */
+  align-items: center;
+  border: 2px solid var(--edge);
+  border-radius: var(--r-md);
+  background: linear-gradient(176deg, var(--stone-hi), var(--stone) 60%, var(--stone-lo));
+  box-shadow: var(--bevel-stone), 0 3px 0 var(--stone-side), 0 5px 0 var(--edge);
+  color: var(--c-ink-900);
+}
+
+.zoom__btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  color: inherit;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition: background-color var(--dur-fast), color var(--dur-fast);
+}
+
+.zoom__btn .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.zoom__reset {
+  width: 44px;
+  color: var(--c-ink-900);
+}
+
+.zoom__reset:disabled {
+  color: var(--c-ink-400);
+}
+
+.zoom__reset-label {
+  display: none;
+}
+
+.zoom__btn:not(:disabled):active {
+  background: rgba(42, 17, 0, 0.2);
+}
+
+@media (hover: hover) {
+  .zoom__btn:not(:disabled):hover {
+    background: rgba(255, 244, 220, 0.6);
+  }
+}
+
+@container stage (min-aspect-ratio: 5/4) {
+  .zoom {
+    top: 50%;
+    flex-direction: column;
+    transform: translateY(-50%);
+  }
+  .zoom__reset {
+    width: 36px;
+    height: 30px;
+  }
+}
+
+@media (pointer: coarse) {
+  .zoom {
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .zoom__btn:not(.zoom__reset),
+  .zoom__reset:disabled {
+    display: none;
+  }
+  .zoom__reset {
+    display: inline-flex;
+    align-items: center;
+    width: auto;
+    min-width: var(--touch);
+    height: var(--touch);
+    padding: 0 13px;
+    gap: 6px;
+    border: 2px solid var(--edge);
+    border-radius: var(--r-pill);
+    background: linear-gradient(176deg, var(--stone-hi), var(--stone) 60%, var(--stone-lo));
+    box-shadow: var(--bevel-stone), 0 3px 0 var(--stone-side), 0 5px 0 var(--edge);
+    font-size: var(--fs-xs);
+  }
+  .zoom__reset-label {
+    display: inline;
+    font-family: var(--font-title);
+  }
+  /* 가로형 stage 에서도 칩은 오른쪽 위 모서리에 둔다 (가운데 높이는 발굴판에 가깝다) */
+  @container stage (min-aspect-ratio: 5/4) {
+    .zoom {
+      top: 8px;
+      flex-direction: row;
+      transform: none;
+    }
+    .zoom__reset {
+      width: auto;
+      height: var(--touch);
+    }
+  }
+}
+
+/* C 배치(상단 바가 stage 위에 뜬 묶음)에서는 오른쪽 묶음 바로 아래 */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) and (min-aspect-ratio: 17/10) {
+  .zoom { top: calc(var(--safe-t) + 56px); }
+}
+
+/* ==========================================================================
+   보존도 경고 — #hud-preserve[data-warn="0|1|2"] (엔진, CONTRACTS §5 손상 실패)
+   1 주의: 바랜 황토색 · 2 위험: 적갈색 + 막대가 천천히 숨쉬듯 흐려졌다 돌아온다.
+   번쩍이지 않는다(2.4초 주기, 밝기 차이 작게). 숫자 색도 함께 바뀌어 색만으로 읽히지 않게.
+   ========================================================================== */
+#hud-preserve[data-warn="1"] { --warn-c: #d6ae55; --warn-c-soft: #e3c98a; }
+#hud-preserve[data-warn="2"] { --warn-c: #b0583b; --warn-c-soft: #e09a7b; }
+
+#hud-preserve[data-warn="1"] .meter__fill,
+#hud-preserve[data-warn="2"] .meter__fill {
+  background: var(--warn-c);
+}
+
+#hud-preserve[data-warn="1"] .meter__label,
+#hud-preserve[data-warn="1"] .meter__pct,
+#hud-preserve[data-warn="2"] .meter__label,
+#hud-preserve[data-warn="2"] .meter__pct {
+  color: var(--warn-c-soft);
+}
+
+#hud-preserve[data-warn="2"] .meter__pct { font-weight: 600; }
+
+#hud-preserve[data-warn="2"] .meter__track {
+  background: rgba(176, 88, 59, 0.22);
+  box-shadow: 0 0 0 1px rgba(224, 154, 123, 0.18), 0 0 8px rgba(176, 88, 59, 0.35);
+}
+
+#hud-preserve[data-warn="2"] .meter__fill {
+  animation: preserve-danger 2.4s ease-in-out infinite;
+}
+
+@keyframes preserve-danger {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hud-preserve[data-warn="2"] .meter__fill { animation: none; }
+}
+
+/* ==========================================================================
+   떼어내기 버튼 — <template id="tpl-pry-btn"> 루트 .pry-btn (CONTRACTS §5)
+   엔진이 #stage 안에 복제해 style.left/top(px) 을 준다. 기준점 = 꼬리 끝(버튼 아래 가운데).
+   button 상자 = 몸통(알약) + 아래 꼬리 자리(--pry-tail). 그래서 translate(-50%,-100%) 로 꼬리 끝이 정확히 그 점에 닿는다.
+   등장: 몸통이 꼬리 쪽을 축으로 살짝 튀어 오른다. 그 뒤 은은한 빛 맥동.
+   ========================================================================== */
+.pry-btn {
+  --pry-tail: 6px;                       /* 꼬리는 없앴다(사용자 결정 2026-12-01). 기준점과 버튼 사이의 작은 틈만 남긴다 */
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;                            /* 캔버스 위, stage 위 다른 표시(안내 3 · 확대 3)와 같은 층 위 */
+  display: block;
+  padding: 0 0 var(--pry-tail);
+  border: 0;
+  background: none;
+  color: var(--c-ink-900);
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pry-btn[hidden] { display: none; }
+
+.pry-btn__body {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: var(--touch);
+  padding: 0 16px 0 12px;
+  border: var(--edge-w) solid var(--edge);
+  border-radius: var(--r-pill);
+  background: linear-gradient(176deg, var(--c-gold-200) 0%, var(--c-gold-400) 50%, var(--c-gold-500) 100%);
+  box-shadow: var(--bevel-gold), 0 3px 0 var(--c-gold-700), 0 5.5px 0 var(--edge), 0 10px 8px -3px rgba(28, 12, 4, 0.55);
+  font-size: var(--fs-md);
+  text-shadow: 0 1px 0 rgba(255, 244, 220, 0.7);
+  white-space: nowrap;
+  transform-origin: 50% calc(100% + var(--pry-tail));
+  /* 등장(transform) 뒤 숨쉬듯 커졌다 작아졌다(scale 속성 — 위치용 transform 과 따로 논다). 누르는 동안은 멈춘다(:active) */
+  animation: pry-pop 0.55s var(--ease-out) both, pry-breathe 1.3s ease-in-out 0.55s infinite;
+  transition: filter var(--dur-fast);
+}
+
+/* 은은한 빛 맥동 (발견의 순간이므로 금빛) */
+.pry-btn__body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: var(--glow-gold);
+  opacity: 0.25;
+  animation: pry-glow 2.8s ease-in-out 0.55s infinite;
+}
+
+.pry-btn .icon {
+  width: 20px;
+  height: 20px;
+}
+
+@media (hover: hover) {
+  .pry-btn:hover .pry-btn__body { filter: brightness(1.06); }
+}
+
+.pry-btn:active .pry-btn__body {
+  filter: brightness(0.95);
+  box-shadow: var(--bevel-gold), 0 1px 0 var(--c-gold-700), 0 3.5px 0 var(--edge);
+  transform: translateY(2px);
+  animation: none;
+}
+
+.pry-btn:focus-visible { outline: none; }
+.pry-btn:focus-visible .pry-btn__body {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+@keyframes pry-pop {
+  0% { opacity: 0; transform: translateY(10px) scale(0.6); }
+  55% { opacity: 1; transform: translateY(-4px) scale(1.06); }
+  80% { transform: translateY(1px) scale(0.99); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes pry-breathe {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.06; }
+}
+
+@keyframes pry-glow {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+/* 휴대폰 가로: 판이 작으므로 몸통을 조금 줄인다 (높이는 44 유지) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .pry-btn__body { padding: 0 13px 0 10px; font-size: var(--fs-sm); gap: 5px; }
+  .pry-btn .icon { width: 18px; height: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pry-btn__body { animation: none; }
+  .pry-btn__body::before { animation: none; opacity: 0.6; }
+}
+
+/* ==========================================================================
+   도구 안내 말풍선 (2026-12-01 위치 변경) — 선택된 도구 칸 바로 위
+   index.html 의 표시용 스크립트가 --hx(왼쪽 위치 px) · --tail-x(꼬리 위치 px) · data-tail · data-show 를 준다.
+   고른 직후 약 2.8초 보였다가 사라진다(같은 도구를 다시 누르거나 ? 를 누르면 다시). 누를 수 없다.
+   이 블록이 위의 예전 배치(왼쪽 아래 고정)를 모두 덮어쓴다.
+   ========================================================================== */
+.stage-wrap .tool-hint {
+  left: 0;
+  right: auto;
+  bottom: 14px;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: max-content;
+  max-width: min(270px, calc(100% - 16px));
+  padding: 5px 14px 7px;
+  border: var(--edge-w) solid var(--edge);
+  border-radius: var(--r-md);
+  background: url("../assets/ui/grain.svg"), linear-gradient(176deg, var(--c-wood-600) 0%, var(--c-wood-700) 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 215, 160, 0.25), 0 4px 0 rgba(28, 12, 4, 0.45);
+  color: var(--on-dark);
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;                   /* 영어처럼 길면 두 줄 */
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(var(--hx, 8px), 6px);
+  transition: opacity 0.28s var(--ease-soft), transform 0.28s var(--ease-out), visibility 0s linear 0.28s;
+}
+
+.stage-wrap .tool-hint[data-show] {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(var(--hx, 8px), 0);
+  transition: opacity 0.2s var(--ease-soft), transform 0.2s var(--ease-out), visibility 0s;
+}
+
+.stage-wrap .tool-hint__name {
+  padding-bottom: 3px;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-tight);
+}
+
+.stage-wrap .tool-hint__text {
+  overflow: visible;
+  text-overflow: clip;
+  text-wrap: balance;
+}
+
+/* 꼬리: 선택된 도구를 가리킨다 (윤곽 삼각형 + 면 삼각형) */
+.stage-wrap .tool-hint::before,
+.stage-wrap .tool-hint::after {
+  content: "";
+  position: absolute;
+  left: var(--tail-x, 50%);
+  top: 100%;
+  width: 18px;
+  height: 10px;
+  margin-left: -9px;
+  background: var(--edge);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.stage-wrap .tool-hint::after {
+  width: 12px;
+  height: 7px;
+  margin: -1px 0 0 -6px;
+  background: var(--c-wood-700);
+}
+
+.stage-wrap .tool-hint[data-tail="off"]::before,
+.stage-wrap .tool-hint[data-tail="off"]::after {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-wrap .tool-hint,
+  .stage-wrap .tool-hint[data-show] {
+    transform: translate(var(--hx, 8px), 0);
+  }
+}
+
+/* 떼어내기 버튼을 유물 아래에 둘 때 (엔진이 data-side="below" 설정, QA N-03 · 엔진부 2026-12-02) */
+.pry-btn[data-side="below"] { transform: translate(-50%, 0); padding: var(--pry-tail) 0 0; }
+.pry-btn[data-side="below"] .pry-btn__body { transform-origin: 50% calc(-1 * var(--pry-tail)); }
+
+/* ==========================================================================
+   도구 가방 고르기 (엔진부 2026-12-02 — 임시 모양, UI/UX부가 다듬을 자리)
+   훅: body[data-phase="pick|dig"] · #toolbar[data-mode="pick|dig"] · .tool-btn[data-picked="true|false|fixed"] · .tool-btn[data-rec="true"](추천 조합)
+       #loadout-bar(.toast[data-kind=tip], 슬롯 title·count·warn·msg, data-link="slot" 이면 누를 수 있음)
+       #btn-loadout-start(.finish-btn, 0개면 disabled) · #btn-loadout-change(data-free) · [data-deny="true"](흔들림, css/shop.css)
+   ========================================================================== */
+/* ---------- 고르기 상태의 칸 (UI/UX부 2026-12-02 다듬음) ----------
+   고른 칸   = 판이 밝아지고 4px 떠오름 + 선택 도구와 같은 금빛 테(굵기 한 단계 얇게). 그림은 또렷하게.
+   안 고른 칸 = 판이 어둡게 가라앉고 그림이 흐려진다(색은 남긴다 — 회색·자물쇠인 잠긴 프리미엄 칸과 구별).
+   고정 붓    = 고른 칸과 같은 밝기·높이, 테만 금빛 대신 밝은 사암색(늘 켜진 '기본' 칸). 누를 수 없다는 표시는 이것뿐.
+   추천       = 첫 판은 이미 골라져 있어 따로 표시하지 않는다. 추천인데 빠진 칸에만 판 아래 작은 호박색 점 하나. */
+:root #toolbar[data-mode="pick"] .tool-btn { transition: transform 0.16s var(--ease-out), filter 0.16s; }
+:root #toolbar[data-mode="pick"] .tool-btn::after { animation: none; }
+
+:root #toolbar[data-mode="pick"] .tool-btn[data-picked="true"],
+:root #toolbar[data-mode="pick"] .tool-btn[data-picked="fixed"] {
+  --b: 1.28;
+  --tone: saturate(1.2);
+  transform: translateY(-4px);
+}
+:root #toolbar[data-mode="pick"] .tool-btn[data-picked="true"]::after,
+:root #toolbar[data-mode="pick"] .tool-btn[data-picked="fixed"]::after {
+  content: "";
+  position: absolute;
+  top: 1.5%;
+  right: 1.5%;
+  bottom: auto;
+  left: 1.5%;
+  z-index: 2;
+  width: auto;
+  aspect-ratio: 1;
+  border-radius: 20%;
+  background: none;
+  box-shadow: 0 0 0 2.5px var(--c-gold-300, #ffd36a), 0 0 10px 2px rgba(255, 211, 94, 0.45);
+  pointer-events: none;
+}
+:root #toolbar[data-mode="pick"] .tool-btn[data-picked="fixed"]::after {
+  box-shadow: 0 0 0 2.5px var(--c-paper-100, #fff4dc), 0 0 8px 1px rgba(255, 244, 220, 0.3);
+}
+:root #toolbar[data-mode="pick"] .tool-btn[data-picked="true"] .tool-btn__icon,
+:root #toolbar[data-mode="pick"] .tool-btn[data-picked="fixed"] .tool-btn__icon { transform: scale(1.08); }
+:root #toolbar[data-mode="pick"] .tool-btn[data-picked="fixed"] { cursor: default; }
+
+:root #toolbar[data-mode="pick"] .tool-btn[data-picked="false"]:not([data-state="locked"]) {
+  --b: 0.62;
+  --tone: saturate(0.75);
+  transform: none;
+}
+:root #toolbar[data-mode="pick"] .tool-btn[data-picked="false"]:not([data-state="locked"]) .tool-btn__icon {
+  opacity: 0.55;
+  filter: brightness(0.8);
+}
+@media (hover: hover) {
+  :root #toolbar[data-mode="pick"] .tool-btn[data-picked="false"]:not([data-state="locked"]):hover { --b: 0.9; }
+  :root #toolbar[data-mode="pick"] .tool-btn[data-picked="false"]:not([data-state="locked"]):hover .tool-btn__icon { opacity: 0.85; filter: none; }
+}
+
+:root #toolbar[data-mode="pick"] .tool-btn[data-rec="true"][data-picked="false"] .tool-btn__icon-wrap::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  z-index: 3;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-gold-300, #ffd36a);
+  box-shadow: 0 0 0 1.5px rgba(42, 17, 0, 0.7);
+  opacity: 0.85;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+/* ---------- 안내 줄(#loadout-bar): 표준 TIP 한 줄 = "TIP" + 설명 + 숫자 "2/3" ----------
+   예전에는 grid 라 "TIP"(::before)이 따로 한 줄이 됐다. 줄 글(inline)로 둔다. 경고는 그 아래 한 줄 */
+#stage .loadout-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; }
+#stage #loadout-bar { max-width: min(520px, calc(100% - 16px)); }   /* tips.css 의 상단 안내 440px 보다 조금 넓게: "TIP 3/3 가방 칸을 추가하면…" 이 PC 에서 한 줄 */
+#stage .loadout-bar[hidden] { display: none; }
+#stage .loadout-bar::before { flex: none; }
+#stage .loadout-bar > * { min-width: 0; }
+#stage .loadout-bar[data-link="slot"] { pointer-events: auto; cursor: pointer; }
+#stage .loadout-bar[data-link="slot"] [data-slot="msg"] { text-decoration: underline; text-underline-offset: 3px; }
+.loadout-bar__main,
+.loadout-bar__msg { display: inline; }
+/* 잠깐 뜨는 글(도구 설명·가방 꽉 참)이 제목 자리를 차지해도 숫자는 남긴다 → "TIP 3/3 가방 칸을…" (꽉 찼을 때 숫자가 흔들리는 게 보인다) */
+.loadout-bar__main[hidden] { display: inline !important; }   /* app.css 의 [hidden]{display:none !important} 를 이 칸만 이긴다 */
+.loadout-bar__main[hidden] [data-slot="title"] { display: none; }
+.loadout-bar__main[hidden] .loadout-bar__count { margin: 0 0.45em 0 0; }
+.loadout-bar__msg[hidden],
+.loadout-bar__warn[hidden] { display: none; }
+/* 숫자: 머리말 "TIP" 과 같은 단계(타이틀 글꼴 · 이름 크기), 따뜻한 금빛. 꽉 차도 색을 바꾸지 않는다(다 고른 것은 경고가 아니다) */
+.loadout-bar__count {
+  display: inline-block;
+  margin-left: 0.4em;
+  color: var(--c-gold-300, #ffd36a);
+  font-family: var(--font-title);
+  font-size: var(--tip-name-fs);
+  font-weight: 400;
+  font-synthesis: none;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.loadout-bar__warn { flex-basis: 100%; order: 2; margin-top: 2px; color: var(--tip-warn, #ffb057); }   /* 경고는 늘 둘째 줄 */
+
+/* ---------- [시작]: 표준 판(.finish-btn). 0개면 쇠빛으로 흐리고, 셋을 다 골랐을 때만 은은한 숨쉬기 ---------- */
+:root .stage-wrap .finish-btn.loadout-start[aria-disabled="true"],
+:root[data-frames="on"] .stage-wrap .finish-btn.loadout-start[aria-disabled="true"],
+:root .stage-wrap .finish-btn.loadout-start:disabled,
+:root[data-frames="on"] .stage-wrap .finish-btn.loadout-start:disabled { filter: grayscale(0.9) brightness(0.72); opacity: 0.9; cursor: default; }
+/* '시작' 두 글자는 '발굴 완료' 보다 잉크가 낮게 앉아 아래 보정(frames.css 0.8px)을 빼야 가운데다 (button-audit: 375 −0.5px · 1440 −0.2px) */
+:root[data-frames="on"]:not([lang="en"]) .stage-wrap .finish-btn.loadout-start { --btn-nudge: 0px; }
+body:has(#loadout-bar [data-slot="count"][data-full="true"]) .finish-btn.loadout-start:not(:disabled):not(:active) {
+  animation: finish-drop 0.6s var(--ease-out) both, loadout-ready 1.4s ease-in-out 0.6s infinite;   /* 등장(위치 transform)은 그대로, 숨쉬기는 scale 속성 */
+}
+@keyframes loadout-ready {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.04; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:has(#loadout-bar [data-slot="count"][data-full="true"]) .finish-btn.loadout-start:not(:disabled) { animation: none; }
+}
+/* '도구 교체' (사용자 지시 2026-12-02 "도구 위쪽에 '시작하기'랑 같은 룩으로, 엽전 20과 함께"):
+   [시작]과 같은 사암 판(.finish-btn — 엔진이 클래스를 붙인다), 같은 자리(툴바 바로 위 가운데), 한 단계 작게(판 높이 [시작]의 약 0.78배).
+   발굴 내내 떠 있으므로 불투명도 0.92, 맥동·빛 번짐 없음. 글자 = "도구 교체" + 엽전 그림 + 20 (막혔으면 "무료", 테에 주황 빛).
+   발굴 완료 버튼이 떠 있으면 숨긴다 */
+:root .stage-wrap .finish-btn.loadout-change,
+:root[data-frames="on"] .stage-wrap .finish-btn.loadout-change {
+  --btn-h: clamp(48px, 6.6vh, 56px);
+  --fx: -50%;
+  top: auto;
+  right: auto;
+  bottom: clamp(26px, 4vh, 40px);
+  left: 50%;
+  z-index: 3;
+  min-width: calc(var(--btn-h) * 3);
+  width: max-content;                    /* left:50% 인 절대 배치는 폭이 판의 절반으로 묶여 엽전 그림이 찌그러졌다 */
+  padding: 0 calc(var(--btn-h) * 0.42) calc(var(--btn-h) * var(--btn-lift, 0.078));   /* 아래 여백은 판 두께 보정(frames.css)과 같게 → 글자가 윗면 가운데 */
+  gap: 0.3em;
+  font-size: clamp(1.0625rem, 0.85rem + 0.5vw, 1.375rem);
+  white-space: nowrap;
+  opacity: 0.92;
+  animation: none;
+}
+:root .stage-wrap .finish-btn.loadout-change::before,
+:root[data-frames="on"] .stage-wrap .finish-btn.loadout-change::before { content: none; display: none; box-shadow: none; animation: none; }
+@media (hover: hover) { :root .stage-wrap .finish-btn.loadout-change:hover { opacity: 1; } }
+.loadout-change__coin { width: 1.15em; min-width: 1.15em; height: 1.15em; margin-left: 0.15em; display: block; filter: drop-shadow(0 1px 0 rgba(255, 244, 220, 0.6)); }
+.loadout-change__cost { font-variant-numeric: tabular-nums; }
+:root .stage-wrap .finish-btn.loadout-change[data-free="true"] { filter: brightness(1.1) saturate(1.1) drop-shadow(0 0 6px rgba(255, 176, 87, 0.95)); }
+/* 도구 말풍선(#tool-hint)은 같은 자리(툴바 바로 위)에 뜬다 → '도구 교체'가 떠 있으면 말풍선을 그 위로 올린다 */
+.stage-wrap:has(.loadout-change:not([hidden])) .tool-hint { bottom: calc(clamp(26px, 4vh, 40px) + clamp(48px, 6.6vh, 56px) + 10px); }
+@media (orientation: portrait) and (max-width: 599px) {
+  .stage-wrap:has(.loadout-change:not([hidden])) .tool-hint { bottom: 70px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .stage-wrap:has(.loadout-change:not([hidden])) .tool-hint { bottom: 62px; }
+}
+:root .stage-wrap .finish-btn.loadout-change[hidden],
+.stage-wrap:has(#btn-finish:not([hidden])) .loadout-change { display: none !important; }
+/* [시작]: 발굴 완료 버튼과 같은 판(.finish-btn)이지만 자리는 툴바 바로 위 가운데 */
+:root .stage-wrap .finish-btn.loadout-start,
+:root[data-frames="on"] .stage-wrap .finish-btn.loadout-start {
+  --fx: -50%;
+  top: auto;
+  right: auto;
+  bottom: clamp(26px, 4vh, 40px);   /* 14px → 조금 위로 (사용자 지시 2026-12-02) */
+  left: 50%;
+}
+/* 고르는 동안 도구 말풍선(#tool-hint)은 쓰지 않는다: 이름·쓰임새는 위 TIP 자리(#loadout-bar)에 */
+body[data-phase="pick"] #tool-hint { display: none; }
+/* 휴대폰 세로에서 고르는 동안: 18칸을 옆으로 넘기지 않게 여러 줄로 (한 줄 6칸). [시작] 뒤에는 원래 한 줄 툴바 */
+@media (orientation: portrait) and (max-width: 599px) {
+  :root #toolbar[data-mode="pick"] {
+    --tool-w: calc((100vw - 58px - 5 * 6px) / 6);   /* 받침 테(양쪽 약 25px)+안쪽 여백까지 빼야 6칸이 한 줄에 선다 */
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 6px;
+    overflow: visible;
+    padding-top: 6px;
+  }
+  /* 여러 줄로 감쌀 때는 묶음 구분선·여백을 빼서 한 줄 6칸 → 18칸이 3줄(예전 4줄, 판을 덜 가린다) */
+  :root #toolbar[data-mode="pick"] .tool-btn { margin-left: 0; }
+  :root #toolbar[data-mode="pick"] .tool-btn[data-picked="false"]::after { content: none; }
+}
+/* 휴대폰 세로: '도구 교체'는 [시작]과 같은 툴바 위 가운데, 판을 덜 가리게 조금 더 낮고 좁게 */
+@media (orientation: portrait) and (max-width: 599px) {
+  :root .stage-wrap .finish-btn.loadout-change,
+  :root[data-frames="on"] .stage-wrap .finish-btn.loadout-change { --btn-h: 46px; bottom: 14px; font-size: 1.0625rem; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  :root .stage-wrap .finish-btn.loadout-change,
+  :root[data-frames="on"] .stage-wrap .finish-btn.loadout-change { --btn-h: 44px; bottom: 10px; font-size: 1rem; }
+}
+
+/* 도구 고르기 중에는 도구 그림이 포인터를 따라다니지 않으므로 마우스 커서를 보여 준다 (사용자 지적 2026-12-02).
+   발굴 판 루트는 인라인 cursor:none 이라 !important 로 덮는다. */
+body[data-phase="pick"] #stage *:not(button):not(a) { cursor: default !important; }
+/* 누를 수 있는 안내 줄(가방 칸 추가로 이어짐)은 손가락 커서 (사용자 지시 2026-12-02) */
+body[data-phase="pick"] #stage .loadout-bar[data-link="slot"],
+body[data-phase="pick"] #stage .loadout-bar[data-link="slot"] * { cursor: pointer !important; }
+
+/* [시작] 버튼: '발굴 완료' 용 빛 번짐(::before 알약)이 버튼 면 위에 겹쳐 안쪽에 알약 모양이 비쳐 보였다 (사용자 지적 2026-12-02). 이 버튼에서는 끈다. */
+:root .stage-wrap .finish-btn.loadout-start::before,
+:root[data-frames="on"] .stage-wrap .finish-btn.loadout-start::before { content: none; display: none; box-shadow: none; animation: none; }
+
+/* 발굴 화면의 보유 엽전: 상단 HUD 의 보존 게이지 바로 오른쪽 (사용자 지시 2026-12-02). 누르는 것이 아니라 표시만.
+   글자·아이콘은 게이지 라벨·% 와 같은 급. 게이지 막대는 엽전 자리를 내려고 0.6배로 줄인다(가로 화면). */
+.hud__meters .dig-coins, .hud__actions .dig-coins, .dig-coins {
+  display: inline-flex; align-items: center; align-self: center; gap: 0.35em; flex: 0 0 auto;
+  height: auto; padding: 0; margin: 0; border-radius: 0; background: none;
+  color: #fff3d6; font-family: var(--font-title, inherit); font-size: var(--meter-fs, 1.125rem); line-height: 1;
+  font-variant-numeric: tabular-nums; text-shadow: 0 1.5px 0 rgba(40, 18, 6, 0.7);
+  pointer-events: auto; cursor: pointer; border: 0; appearance: none; -webkit-appearance: none;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+@media (hover: hover) { .dig-coins:hover { filter: brightness(1.15); transform: scale(1.05); } }
+.dig-coins:active { transform: scale(0.97); }
+.dig-coins:focus-visible { outline: 3px solid var(--focus, #ffd35e); outline-offset: 3px; border-radius: 8px; }
+.dig-coins img { width: 1.5em; height: 1.5em; display: block; }
+.dig-coins[hidden] { display: none; }
+@media (orientation: landscape) and (min-height: 521px) {
+  :root[data-frames="on"] .screen-dig .meter__track { width: calc(var(--meter-w) * 0.6); }
+}
+@media (orientation: portrait) {
+  .hud__actions .dig-coins { font-size: 1.05rem; margin-right: 6px; }
+}
+
+/* 소리 판: 발굴 화면의 소리 아이콘 아래에 펼쳐지는 작은 판 — 배경음악 크기 + 소리 끄기 (사용자 지시 2026-12-02). 툴팁과 같은 검정 반투명 + 흰 글씨 */
+.sound-pop {
+  position: absolute; z-index: 40;
+  display: flex; flex-direction: column; gap: 10px;
+  width: 220px; padding: 12px 14px; border-radius: 12px;
+  background: rgba(12, 8, 5, 0.86); color: #fff;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  font-family: var(--font-body, inherit); font-size: 14px; line-height: 1.2;
+}
+.sound-pop[hidden] { display: none; }
+.sound-pop__row { display: flex; flex-direction: column; gap: 3px; }   /* 글자와 막대 사이를 조금 가깝게 (사용자 지시) */
+.sound-pop__row > span { font-family: var(--font-title, inherit); font-size: 15px; }
+.sound-pop input[type="range"] { width: 100%; height: 28px; margin: 0; accent-color: #f0a030; cursor: pointer; }
+.sound-pop__mute {
+  height: 40px; border: 1.5px solid rgba(255, 233, 194, 0.5); border-radius: 999px;
+  background: transparent; color: #ffe9c2; font: inherit; font-family: var(--font-title, inherit); font-size: 15px; cursor: pointer;
+}
+.sound-pop__mute[aria-pressed="true"] { background: #f0a030; border-color: #f0a030; color: #2a1606; }
+@media (hover: hover) { .sound-pop__mute:hover { filter: brightness(1.15); } }
+.sound-pop__mute:focus-visible, .sound-pop input:focus-visible { outline: 3px solid var(--focus, #ffd35e); outline-offset: 2px; }
+
+/* 떼어내기 버튼: 누르기 쉽게 (사용자 지적 2026-12-03 "도구를 들고 있으면 애매하다")
+   엔진이 버튼 둘레 18px(손가락 24px)까지 떼어내기로 받고, 포인터가 그 안에 들어오면 .is-near 를 붙이고 도구 그림을 감춘다 */
+.pry-btn { cursor: pointer; }
+.pry-btn::after { content: ""; position: absolute; inset: -18px -18px calc(-18px + var(--pry-tail)); }
+.pry-btn.is-near .pry-btn__body,
+.pry-btn:hover .pry-btn__body { filter: brightness(1.12); scale: 1.08; animation: none; }

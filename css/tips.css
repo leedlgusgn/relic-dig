@@ -1,0 +1,255 @@
+@charset "utf-8";
+/* ==========================================================================
+   툴팁 표준 (2026-12-01) — 게임 안의 모든 말풍선·툴팁·토스트는 이 한 가지 모양이다. (모달은 대상이 아니다 → css/modal.css)
+   이 파일은 맨 뒤에 불러온다. 견본: ui/mockups/styleguide.html "7-1. 툴팁 표준"
+
+   모양: 검정에 투명도 조금(--tip-bg) + 흰 글자(--tip-fg, 본문 글꼴). 테두리·그라데이션·질감·색 테 없음. 모서리 --tip-r.
+         안쪽 여백 8px 12px, 설명 15px(휴대폰 14px) · 이름 18px(휴대폰 15px), 행간 1.4, 최대 폭 --tip-max. 낱말 중간에서 끊지 않는다.
+         꼬리는 같은 색의 작은 삼각형(6px)이거나 없다. 누를 수 없다(pointer-events: none). 등장·퇴장 120ms 페이드.
+   글꼴(사용자 결정 2026-12-01): 이름·머리말 = 타이틀 글꼴(--font-title, 둥근 메인 글꼴) --tip-name-fs, 설명 = 본문 글꼴(--font-body) --tip-fs.
+         이름 + 설명 두 단으로 된 모든 툴팁에 같은 규칙. 타이틀 글꼴은 굵기가 하나뿐이라 굵기가 아니라 크기로 위계를 준다.
+   종류: 도구 말풍선 #tool-hint      이름(타이틀 글꼴, 흰색) + 효과(본문 글꼴, 살짝 흐린 흰색) — 선택한 도구 칸 위
+         상단 안내   #stage .toast    엔진이 data-kind="tip" 을 준 것은 앞에 "TIP" + 설명. 경고(.toast--warn)는 그 자리에 주황 "주의"(en CAUTION). 그 밖은 설명만
+         홈 안내     .home-toast      엔진이 body 에 만든다. "TIP" + 설명, 로고 아래 가운데
+         상성 툴팁   .toast--tip      포인터 옆. 머리말 없음. '효과 없음'은 짙은 와인색(--tip-bg-danger), 약한 안내(data-kind="weak")는 검정
+         설명 툴팁   #ui-tip          [data-tip] 이 붙은 요소(게이지·아이콘 버튼·홈 메뉴)에 마우스를 올리면. 게이지는 눌러도 2.5초
+   ========================================================================== */
+:root {
+  --tip-bg: rgba(0, 0, 0, 0.8);
+  --tip-fg: #fff;
+  --tip-fg-soft: rgba(255, 255, 255, 0.8);
+  --tip-warn: #ffb057;
+  --tip-bg-danger: rgba(122, 22, 22, 0.84);   /* '효과 없음' 툴팁: 짙은 와인색 */
+  --tip-r: 9px;
+  --tip-pad: 8px 12px;
+  --tip-fs: 0.9375rem;           /* 설명 글자 15px (휴대폰 14px) — 본문 글꼴 */
+  --tip-name-fs: 1.125rem;      /* 이름·머리말 18px (휴대폰 15px) — 타이틀 글꼴(둥근 메인 글꼴). 굵기는 하나뿐이라 크기로 위계를 준다 */
+  --tip-max: 300px;
+  --tip-fade: 0.12s;
+}
+
+@media (max-width: 599px), (max-height: 520px) {
+  :root { --tip-fs: 0.875rem; --tip-name-fs: 0.9375rem; }
+}
+
+/* ---------- 공통 모양 ---------- */
+.stage-wrap .tool-hint,
+.home-toast,
+#stage .toast,
+#stage .toast--warn,
+#stage .toast--tip,
+.ui-tip {
+  box-sizing: border-box;
+  max-width: min(var(--tip-max), calc(100% - 16px));
+  padding: var(--tip-pad);
+  border: 0;
+  border-radius: var(--tip-r);
+  background: var(--tip-bg);
+  box-shadow: none;
+  color: var(--tip-fg);
+  font-family: var(--font-body);
+  font-size: var(--tip-fs);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-align: center;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  text-wrap: balance;
+  white-space: normal;
+  pointer-events: none;
+}
+
+/* ---------- 도구 말풍선: 이름 + 효과 ---------- */
+.stage-wrap .tool-hint {
+  gap: 0;
+  transform: translate(var(--hx, 8px), 0);
+  transition: opacity var(--tip-fade) linear, visibility 0s linear var(--tip-fade);
+}
+
+.stage-wrap .tool-hint[data-show] {
+  transform: translate(var(--hx, 8px), 0);
+  transition: opacity var(--tip-fade) linear, visibility 0s;
+}
+
+/* 이름 = 타이틀 글꼴(Jua/Fredoka), 흰색, 설명보다 한 단계 크게. 굵기를 억지로 올리지 않는다(가짜 볼드 금지) */
+.stage-wrap .tool-hint .tool-hint__name {
+  padding: 0;
+  color: var(--tip-fg);
+  font-family: var(--font-title);
+  font-size: var(--tip-name-fs);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0;
+  line-height: 1.3;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+
+.stage-wrap .tool-hint .tool-hint__text {
+  color: var(--tip-fg-soft);
+  font-size: inherit;
+}
+
+/* 꼬리: 같은 색의 작은 삼각형 하나 */
+.stage-wrap .tool-hint::before { display: none; }
+
+.stage-wrap .tool-hint::after {
+  top: 100%;
+  width: 12px;
+  height: 6px;
+  margin: 0 0 0 -6px;
+  background: var(--tip-bg);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+/* ---------- 상단 안내(.toast): 굵은 TIP + 설명. 경고는 굵은 주황 "주의" ---------- */
+#stage .toast {
+  width: max-content;
+  transition: opacity var(--tip-fade) linear;
+}
+
+/* 머리말("TIP"·"주의")도 타이틀 글꼴, 뒤의 설명은 본문 글꼴 */
+#stage .toast[data-kind="tip"]:not(.toast--tip)::before,
+#stage .toast--warn:not(.toast--tip)::before,
+.home-toast::before {
+  content: "TIP";
+  margin-right: 0.5em;
+  font-family: var(--font-title);
+  font-size: var(--tip-name-fs);
+  font-weight: 400;
+  font-synthesis: none;
+  line-height: 1;
+}
+
+#stage .toast--warn:not(.toast--tip)::before {
+  content: "주의";
+  color: var(--tip-warn);
+}
+
+:root[lang="en"] #stage .toast--warn:not(.toast--tip)::before { content: "CAUTION"; }
+
+/* ---------- 상성 툴팁: 포인터 옆, 머리말 없음 ---------- */
+/* '효과 없음'(효율 0·튕김)은 짙은 와인색 바탕. 효율이 낮을 때의 약한 안내는 엔진이 data-kind="weak" 를 주면 검정 바탕 */
+#stage .toast--tip {
+  --tip-this: var(--tip-bg-danger);
+  max-width: min(260px, calc(100% - 16px));
+  background: var(--tip-this);
+}
+
+#stage .toast--tip[data-kind="weak"] { --tip-this: var(--tip-bg); }
+
+#stage .toast--tip::after {
+  top: 100%;
+  width: 12px;
+  height: 6px;
+  margin-left: -6px;
+  background: var(--tip-this);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+/* ---------- 설명 툴팁 #ui-tip: [data-tip] 요소에 마우스를 올리면 (index.html 표시용 스크립트가 위치·글자를 준다) ---------- */
+.ui-tip {
+  --tail-x: 50%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 90;
+  width: max-content;
+  margin: 0;
+  animation: tip-fade var(--tip-fade) linear both;
+}
+
+.ui-tip::before {
+  content: "";
+  position: absolute;
+  left: var(--tail-x);
+  width: 12px;
+  height: 6px;
+  margin-left: -6px;
+  background: var(--tip-bg);
+}
+
+.ui-tip[data-side="below"]::before { bottom: 100%; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.ui-tip[data-side="above"]::before { top: 100%; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+
+@keyframes tip-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+:root[data-frames="on"] .screen-dig .meter { cursor: help; }
+
+/* 상단 안내는 한 줄이 기본(길면 두 줄) */
+#stage .toast:not(.toast--tip) { max-width: min(440px, calc(100% - 16px)); }
+
+/* ---------- 상성 툴팁이 작업 지점 아래에 뜰 때(엔진: data-pos="below"): 꼬리가 위로 ---------- */
+#stage .toast--tip[data-pos="below"]::after {
+  top: auto;
+  bottom: 100%;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+/* ---------- 홈 안내(.home-toast): 엔진이 body 에 만들고 opacity 만 바꾼다. 로고 아래 가운데, 메뉴와 겹치지 않는다 ---------- */
+.home-toast {
+  position: fixed;
+  top: calc(var(--safe-t) + clamp(10px, 3.2vh, 40px) + clamp(78px, 17.6vh, 208px) + 6px);
+  left: 50%;
+  z-index: 80;
+  width: max-content;
+  max-width: min(440px, calc(100% - 32px));
+  margin: 0;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity var(--tip-fade) linear;
+}
+
+@media (orientation: portrait) {
+  .home-toast { top: calc(var(--safe-t) + 96px + 1.6vh + min(61vw, 29.8vh, 450px) * 0.59); }
+}
+
+@media (orientation: portrait) and (max-width: 599px) {
+  .home-toast { top: calc(var(--safe-t) + 80px + 1.6vh + min(56vw, 25.76vh) * 0.59); }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .home-toast { top: calc(var(--safe-t) + 8px); left: calc(50% + 122px); max-width: min(440px, calc(100% - 290px)); }
+}
+
+/* ---------- 확대 추천(엔진: #btn-zoom-in[data-recommend="true"]): 캡슐의 + 가 푸른 수정빛으로 맥동 ---------- */
+:root[data-frames="on"] .screen-dig .zoom:has([data-recommend="true"]) { opacity: 1; }
+
+:root[data-frames="on"] .screen-dig .zoom__btn[data-recommend="true"] { color: var(--crystal-hi); }
+
+:root[data-frames="on"] .screen-dig .zoom__btn[data-recommend="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 19px;
+  box-shadow: inset 0 0 0 2px var(--crystal), inset 0 0 10px 3px rgba(94, 195, 255, 0.65);
+  pointer-events: none;
+  animation: recommend-pulse 0.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-frames="on"] .screen-dig .zoom__btn[data-recommend="true"]::after { animation: none; opacity: 1; }
+}
+
+/* ---------- 이름 + 설명 두 단 툴팁(도움말 '도구' 탭의 칸을 누르거나 마우스를 올렸을 때): 도구 말풍선과 같은 규칙 ---------- */
+.ui-tip__name {
+  display: block;
+  font-family: var(--font-title);
+  font-size: var(--tip-name-fs);
+  font-weight: 400;
+  font-synthesis: none;
+  line-height: 1.3;
+}
+
+.ui-tip__text {
+  display: block;
+  color: var(--tip-fg-soft);
+}
+
+.help-tool { cursor: pointer; }

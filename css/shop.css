@@ -1,0 +1,421 @@
+@charset "utf-8";
+/* ==========================================================================
+   상점 #modal-shop · 설정 #modal-settings (엔진부, 2026-12-02)
+   모달 표준(css/modal.css)의 골격을 그대로 쓴다: 패널 그림 · 제목 판 · 닫기 원 · 본문 · 버튼.
+   상품 칸은 홈 키트 돌판(.kit-card, css/home.css)을 그대로 복제해 쓴다 — 잠긴 것은 회색 돌 + 자물쇠, 산 것은 주황 사암 + '보유'.
+   엔진(js/shop.js)이 #shop-kits · #shop-tools · #shop-extras 를 채운다.
+   ========================================================================== */
+
+/* 겹침: 도움말(60) < 상점·도감·설정(62) < 구매(65) · 도구 구매(66) < 확인(70) */
+#modal-shop,
+#modal-codex,
+#modal-settings { z-index: 62; }
+#modal-tool { z-index: 66; }
+
+.modal--shop { --m-w: min(880px, 100%); }
+
+/* ---------- 지갑: 홈 엽전 판과 같은 모양(.coin-plate) ---------- */
+.shop-wallet {
+  flex: none;
+  align-self: center;
+  margin: 0 0 var(--m-gap);
+}
+
+/* ---------- 묶음(키트 · 도구 · 광고 제거) ---------- */
+.shop-body { align-items: stretch; }
+
+.shop-sec {
+  container-type: inline-size;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.shop-sec + .shop-sec { margin-top: var(--m-gap); }
+
+.shop-sec__title { margin: 0; }
+
+/* 돌판 폭(--cw)은 줄에 4장(좁으면 2장), 150px 을 넘지 않는다 */
+.shop-grid {
+  --gr: 0.09;
+  --cw: clamp(92px, (100cqw - 3 * 14px) / 4, 150px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--cw) * 0.12) calc(var(--cw) * 0.1);
+  width: 100%;
+  padding: 2px 0 calc(var(--cw) * 0.06);
+}
+
+@container (max-width: 440px) {
+  .shop-grid { --cw: min(140px, (100cqw - 14px) / 2); }
+}
+
+.shop-grid .kit-card { flex: none; }
+
+/* N-02(UI/UX부 2026-12-02): 돌판 글자는 카드 폭에 비례(cqi)해 휴대폰에서 8~11px 까지 작아졌다 → 이름·가격·'보유' 모두 12px 아래로 내려가지 않는다 */
+.shop-grid .kit-card__name {
+  font-size: max(12px, 9.5cqi);          /* 한 창 안의 모든 이름이 같은 크기(묶음마다 다르던 --kit-name-fit 은 쓰지 않는다) */
+  overflow: visible;                     /* 두 줄일 때 이름판 위아래로 1~3px 걸칠 수 있다 — 자르지 않는다 */
+  white-space: normal;                  /* 12px 하한 때문에 한 줄에 못 들어가는 긴 이름(Ultrasonic Cleaner)은 낱말 단위로 두 줄 */
+  word-break: keep-all;
+  overflow-wrap: normal;
+  text-wrap: balance;
+  line-height: 1;
+  display: grid;
+  align-content: center;
+}
+.shop-grid .kit-card__price,
+.shop-grid .kit-card__price[data-price-kind="owned"] { font-size: max(12px, 8.8cqi); }
+
+/* 이름이 길면(영어) 한 줄로 줄이고, 너무 작아지면 두 줄 — 홈의 #kit-grid 와 같은 규칙. 배율은 엔진이 --kit-name-fit 으로 준다 */
+.shop-grid[data-name-lines="2"] .kit-card__name {
+  padding-inline: 4%;
+  display: grid;
+  align-content: center;
+  line-height: 1.03;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+/* 도구·광고 제거 돌판: 파인 창 안의 그림은 창 높이의 약 80%로 가운데 */
+.shop-grid .kit-card[data-item-kind="tool"] .kit-card__thumb,
+.shop-grid .kit-card[data-item-kind="extra"] .kit-card__thumb {
+  inset: 10%;
+  width: 80%;
+  height: 80%;
+  transform: none;
+  filter: drop-shadow(0 1.6cqi 1.2cqi rgba(28, 12, 4, 0.6));
+}
+
+.shop-grid .kit-card[data-item-kind="tool"] .kit-card__tray,
+.shop-grid .kit-card[data-item-kind="extra"] .kit-card__tray {
+  background: radial-gradient(80% 70% at 40% 32%, var(--c-wood-600) 0%, var(--c-wood-800) 70%, var(--c-wood-950) 100%);
+  box-shadow: inset 0 3cqi 2.4cqi -1cqi rgba(28, 12, 4, 0.6);
+}
+
+/* 도구 그림은 대각선으로 길쭉해 여백이 크다 → 조금 키운다 */
+.shop-grid .kit-card[data-item-kind="tool"] .kit-card__thumb { transform: scale(1.25); }
+
+/* 잠긴 도구 그림은 반투명·저채도(도구함의 잠긴 칸과 같은 느낌) */
+.shop-grid .kit-card[data-state="locked"]:not([data-unlocking="true"]) .kit-card__thumb {
+  opacity: 0.94;                         /* UI/UX부 2026-12-02: 0.78·채도 0.35 는 어두운 창에서 그림이 안 보였다 → 그림은 또렷하게, 잠김은 회색 판 + 자물쇠로 */
+  filter: saturate(0.7) brightness(1.08) drop-shadow(0 1.6cqi 1.2cqi rgba(28, 12, 4, 0.6));
+}
+
+/* 휴대폰 가로(낮은 화면): 넓은 창에 한 줄 6장 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .modal--shop { --m-w: min(820px, 100%); }
+  /* 상품이 다섯 장(특별 도구 4 + 편의 1)뿐이라 두 묶음을 한 줄에 나란히: 돌판을 크게(812 폭에서 122px) — UI/UX부 N-02 */
+  /* 묶음이 늘어(특별 도구 4 · 가방 칸 4 · 편의 1) 한 줄에 다 못 선다 → 묶음은 한 줄씩 감싸고(자리가 남으면 옆에), 돌판은 한 묶음 4장이 한 줄 */
+  .shop-body { flex-flow: row wrap; justify-content: center; align-items: flex-start; gap: 6px 24px; }
+  .shop-sec { width: auto; container-type: normal; }
+  .shop-sec + .shop-sec { margin-top: 0; }
+  .shop-grid { --cw: clamp(92px, (min(820px, 100vw - 32px) - 120px) / 4.6, 120px); flex-wrap: nowrap; width: auto; }
+  /* 낮은 화면: 지갑을 제목 판 줄 왼쪽 위(닫기 원의 맞은편)에 올려 세로 자리를 아낀다 */
+  .shop-wallet { position: absolute; top: 13px; left: 16px; z-index: 2; margin: 0 0 0 calc(var(--cp-h) * 0.22); }
+  .shop-sec { gap: 6px; }
+  .shop-wallet.coin-plate { --cp-h: 32px; }
+}
+
+/* ==========================================================================
+   설정 #modal-settings — 줄마다 이름(왼쪽) + 켜짐/꺼짐 버튼(오른쪽). 버튼은 모달 표준 크기 한 가지
+   켜짐 = 주황 사암(.btn--primary), 꺼짐 = 연한 사암(.btn--secondary). 엔진이 aria-pressed 와 클래스를 바꾼다.
+   ========================================================================== */
+.set-list {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 300px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.set-row__name {
+  min-width: 0;
+  text-align: left;
+  word-break: keep-all;
+}
+
+.modal .set-toggle {
+  --btn-h: var(--m-btn);
+  flex: none;
+  min-width: 5.6em;
+  font-size: var(--modal-key);
+}
+
+.set-toggle .set-toggle__off,
+.set-toggle[aria-pressed="false"] .set-toggle__on { display: none; }
+.set-toggle[aria-pressed="false"] .set-toggle__off { display: inline; }
+
+/* ==========================================================================
+   누를 수 없는 이유 (QA H-03, 엔진부 2026-12-02): 흐린 버튼을 눌렀을 때만 그 버튼 위에 잠깐.
+   모양은 툴팁 표준(css/tips.css)의 '효과 없음' 색. 엔진(main.js denyAt)이 .modal__card 안에 만들고 left/top 을 버튼 위 가운데로 준다.
+   ========================================================================== */
+.deny-tip {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, calc(-100% - 10px));
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(var(--tip-max, 300px), calc(100vw - 32px));
+  padding: var(--tip-pad, 8px 12px);
+  border-radius: var(--tip-r, 9px);
+  background: var(--tip-bg-danger, rgba(122, 22, 22, 0.84));
+  color: var(--tip-fg, #fff);
+  font-family: var(--font-body);
+  font-size: var(--tip-fs, 0.9375rem);
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  word-break: keep-all;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--tip-fade, 0.12s);
+}
+.deny-tip[data-show="true"] { opacity: 1; }
+.deny-tip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  translate: -50% 0;
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--tip-bg-danger, rgba(122, 22, 22, 0.84));
+}
+[data-deny="true"] { animation: deny-shake 0.42s ease-out 1; }
+@keyframes deny-shake {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -5px 0; }
+  40% { translate: 4px 0; }
+  60% { translate: -3px 0; }
+  80% { translate: 2px 0; }
+}
+@media (prefers-reduced-motion: reduce) { [data-deny="true"] { animation: none; } }
+
+/* 설정 창: 켜짐/꺼짐 버튼 대신 볼륨 슬라이더 (사용자 지시 2026-12-02). 버튼은 js 가 숨긴다 */
+.set-row .set-range {
+  flex: 1 1 auto; min-width: 120px; max-width: 260px; height: 32px; margin: 0;
+  accent-color: #e8922a; cursor: pointer;
+}
+.set-row .set-range:focus-visible { outline: 3px solid var(--focus, #ffd35e); outline-offset: 2px; }
+.set-row .set-toggle[hidden] { display: none !important; }
+/* 두 줄의 슬라이더 왼쪽 끝이 맞도록 이름 칸 폭을 고정하고, 패널 아래에 여유를 둔다 */
+#modal-settings .set-row__name { flex: 0 0 5.2em; }
+:root[lang="en"] #modal-settings .set-row__name { flex-basis: 7.4em; }
+#modal-settings .set-row .set-range { max-width: none; }
+#modal-settings .set-list { padding-bottom: 10px; }
+
+/* 언어 줄 (사용자 지시 2026-12-02 "설정 안에 언어도"): 이름 칸은 위 두 줄과 같은 폭, 오른쪽에 [한국어][English] 두 칸 세그먼트.
+   두 칸은 모달 표준 버튼 한 가지 크기(같은 폭), 지금 언어 = 주 버튼(주황), 다른 언어 = 보조 버튼. 엔진이 aria-pressed·클래스를 바꾼다.
+   창이 좁으면(휴대폰 세로) 두 칸이 이름 아래 한 줄로 내려간다 */
+#modal-settings { --m-w: min(440px, 100%); }
+#modal-settings .set-list { width: 100%; }
+#modal-settings .set-lang { display: flex; flex: 1 1 0; gap: 8px; min-width: 0; margin: 0; }
+#modal-settings .set-lang .btn {
+  --btn-h: var(--m-btn);
+  flex: 1 1 0;
+  min-width: 0;
+  margin-bottom: 0;
+  padding-left: 8px;
+  padding-right: 8px;
+  font-size: var(--modal-key);
+  white-space: nowrap;
+}
+@media (max-width: 519px) {
+  #modal-settings .set-row--lang { flex-wrap: wrap; row-gap: 6px; }
+  #modal-settings .set-row--lang .set-lang { flex: 1 1 100%; }
+}
+
+/* 상점 (사용자 지시 2026-12-02): 보유 엽전 표시는 뺀다. 묶음 제목과 상품을 가운데가 아니라 왼쪽에서부터 나란히 —
+   상품 수가 줄마다 달라도(4·3·1) 왼쪽 끝이 맞아 목록처럼 읽힌다 */
+#modal-shop .shop-wallet { display: none !important; }
+#modal-shop .shop-sec { justify-items: start; }
+#modal-shop .shop-sec__title { text-align: left; padding-left: 4px; }
+#modal-shop .shop-grid { justify-content: flex-start; }
+#modal-shop .shop-body { padding-left: clamp(8px, 3vw, 40px); padding-right: clamp(8px, 3vw, 40px); }
+
+/* 상점 간격 (사용자 지시 2026-12-02): 묶음 제목과 그 아래 상품 사이 -20% (10px → 8px), 맨 아래 상품과 패널 아랫변 사이는 더 넉넉하게 */
+#modal-shop .shop-sec { gap: 8px; }
+#modal-shop .shop-body { padding-bottom: clamp(20px, 3.2vh, 36px) !important; }
+
+/* 상점 좌우 여백 맞춤 (사용자 지시 2026-12-02): 한 줄 최대 4장의 폭을 기준 블록으로 잡아 패널 가운데에 두고,
+   제목과 상품은 그 블록의 왼쪽 끝에서 시작한다 → 좌우 여백이 같아진다 */
+#modal-shop .shop-sec { justify-items: center; }
+#modal-shop .shop-sec > * {
+  --cw: clamp(92px, (100cqw - 3 * 14px) / 4, 150px);
+  width: calc(var(--cw) * 4.3);            /* 4장 + 사이 3칸(장 폭의 0.1) */
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#modal-shop .shop-sec__title { padding-left: 0; }
+@container (max-width: 440px) {
+  #modal-shop .shop-sec > * { --cw: min(140px, (100cqw - 14px) / 2); width: calc(var(--cw) * 2.1); }
+}
+
+/* 상점 좌우 여백 -50% (사용자 지시 2026-12-02 "지금보다 -50%"): 넓은 화면에서 테 안쪽 ~ 카드 빈 칸 약 88px → 약 44px.
+   돌판은 150px 그대로, 창 폭을 4장 블록(645px) + 줄인 여백으로 좁힌다(880 → 792). 휴대폰(창이 화면 폭에 막힌 경우)은 그대로 */
+@media (min-width: 900px) and (min-height: 521px) {
+  #modal-shop { --m-w: min(792px, 100%); }
+  #modal-shop .shop-body { padding-left: 20px; padding-right: 20px; }
+}
+
+/* 안내 말풍선(.deny-tip) 꼬리에 줄이 보이던 문제 (사용자 지적 2026-12-02): 반투명 몸통과 반투명 꼬리가 1px 겹쳐 그 자리만 진해졌다.
+   몸통·꼬리를 불투명한 같은 색으로 칠하고 말풍선 전체의 투명도로 반투명을 내면 겹친 자리가 드러나지 않는다. 꼬리는 버튼 가운데를 가리키게(--tail-x) */
+.deny-tip { background: rgb(122, 22, 22); }
+.deny-tip::after { border-top-color: rgb(122, 22, 22); bottom: -5px; left: calc(50% + var(--tail-x, 0px)); }
+.deny-tip[data-show="true"] { opacity: 0.88; }
+
+/* ==========================================================================
+   상점 카드 = 상세 팝업(#modal-tool)의 축소판 (사용자 지시 2026-12-02 "카드 팝업 안에 이미지랑 통일")
+   위에서부터 ① 팝업과 같은 그림 타일(tool-slot.webp 바탕 + 같은 그림 파일, 꽉 채움) ② 이름(가운데, 두 줄까지)
+   ③ 가격 = 팝업의 주황 구매 버튼과 같은 판(btn-primary)의 작은 알약 / 산 것은 회색 '보유'.
+   회색 돌 카드 테·큰 자물쇠는 쓰지 않는다 — 잠김은 가격 알약 하나로 읽힌다(팝업과 그림이 완전히 같게).
+   카드 전체가 버튼(누르면 상세 팝업)이라는 것은 그대로. 비교 대안: ui/mockups/shop_cards.html
+   ========================================================================== */
+#modal-shop .kit-card {
+  aspect-ratio: auto;
+  height: auto;
+}
+#modal-shop .kit-card::before,
+#modal-shop .kit-card__box::before,
+#modal-shop .kit-card__tray::after,
+#modal-shop .kit-card__level,
+#modal-shop .kit-card__stars,
+#modal-shop .kit-card__badge,
+#modal-shop .kit-card__lock,
+#modal-shop .kit-card__glint { display: none; }
+
+/* 배치 (사용자 지시 2026-12-02 "이미지와 타이틀 거리 -50%"): 묶음 격자가 줄마다 [그림 · 이름 · 가격] 세 줄을 두고
+   카드가 subgrid 로 그 줄을 함께 쓴다 → 같은 줄에 두 줄 이름이 있을 때만 이름 줄이 높아지고, 가격 알약 높이는 줄마다 맞는다.
+   (예전처럼 모든 이름이 두 줄 높이를 미리 비워 두지 않는다.) 상자·몸통은 display: contents 로 풀어 그림·이름·가격이 카드의 직접 칸이 된다 */
+#modal-shop .shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--cw));
+  justify-content: start;
+  column-gap: calc(var(--cw) * 0.1);
+  row-gap: 0;
+}
+#modal-shop .shop-grid .kit-card {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  container-type: normal;                /* 크기 격리(container)가 있으면 subgrid 가 꺼진다 → 카드 기준 길이는 cqi 대신 --cw 로 */
+  row-gap: 0;
+  justify-items: center;
+  margin-bottom: calc(var(--cw) * 0.12);
+}
+#modal-shop .kit-card .kit-card__box,
+#modal-shop .kit-card[data-state="locked"] .kit-card__box,
+#modal-shop .kit-card .kit-card__body { display: contents; }
+
+/* ① 그림 타일: 팝업의 .tool-art 와 같은 바탕·같은 그림·같은 맞춤(contain, 꽉) */
+#modal-shop .kit-card .kit-card__tray {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  overflow: visible;
+  border-radius: 0;
+  background: url("../assets/ui/frames/tool-slot.webp") center / 100% 100% no-repeat;
+  box-shadow: none;
+  filter: none;
+  grid-row: 1;
+  margin-bottom: calc(var(--cw) * 0.02 + 0.59 * var(--pf) * 1.2);   /* 그림 ~ 이름: 이전에 보이던 간격(4cqi + 한 줄 이름 높이 1.18em)의 50% */
+}
+#modal-shop .shop-grid .kit-card .kit-card__thumb {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: none;
+  filter: none;
+  opacity: 1;
+}
+
+/* ② 이름: 두 줄까지, 낱말 중간에서 끊지 않는다. 한 줄·두 줄 카드의 가격 알약 높이를 맞추려고 두 줄 높이를 늘 차지한다 */
+/* 사용자 조정 2026-12-02 (A안 확정): 이름 글자 = 가격 글자 × 1.2 (--pf 하나에서 둘 다 계산), 이름은 두 줄 칸의 아래에 붙여
+   이름 ~ 알약의 보이는 간격을 이전(3cqi + 한 줄 이름 위아래 빈 높이의 절반)의 50% 로 */
+#modal-shop .shop-grid .kit-card { --pf: max(12px, var(--cw) * 0.086); }
+#modal-shop .kit-card__body {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.5cqi + 0.295 * clamp(12px, 9cqi, 14px));
+  width: 100%;
+}
+#modal-shop .shop-grid .kit-card .kit-card__name {
+  grid-row: 2;
+  align-self: end;                       /* 같은 줄에 두 줄 이름이 있으면 한 줄 이름은 알약 바로 위에 붙는다 */
+  position: static;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  max-height: 2.36em;                    /* 두 줄까지 */
+  padding: 0 2%;
+  overflow: hidden;
+  color: var(--text);
+  font-size: calc(var(--pf) * 1.2);
+  line-height: 1.18;
+  text-align: center;
+  text-shadow: none;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  text-wrap: balance;
+}
+
+/* ③ 가격 알약: 팝업 구매 버튼과 같은 판(btn-primary 3-slice), 작게 */
+#modal-shop .kit-card__meta {
+  grid-row: 3;
+  position: static;
+  inset: auto;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: auto;
+  margin-top: calc(var(--cw) * 0.015 + 0.295 * clamp(12px, var(--cw) * 0.09, 14px));   /* 이름 ~ 알약 (지난 조정값 그대로) */
+}
+#modal-shop .shop-grid .kit-card .kit-card__price {
+  --pill-h: clamp(26px, var(--cw) * 0.21, 32px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: var(--pill-h);
+  min-width: 70%;
+  max-width: 100%;
+  padding: calc((var(--pill-h) - 26px) * 0.05) 4px 0;   /* 사용자 기준 = 알약 전체(아래 두께 포함) 외곽의 정가운데. 스크린샷 픽셀로 재서 글자 잉크 중심을 맞춤(±0.5px) */
+  border: solid transparent;
+  border-width: 0 calc(var(--pill-h) * 0.5);
+  border-image: var(--frame-btn) 0 80 fill / 0 calc(var(--pill-h) * 0.5) / 0 stretch;
+  background: none;
+  color: var(--c-paper-50);
+  font-size: var(--pf);
+  line-height: 1;
+  -webkit-text-stroke: 2.5px var(--edge);
+  paint-order: stroke fill;
+  text-shadow: none;
+}
+/* 영어 글꼴(Fredoka)은 작은 알약(26px)에서 한글보다 약 0.6px 아래에 앉는다 → 알약이 작을수록 조금 올린다(26px 에서 1.2px, 32px 에서 0) */
+:root[lang="en"] #modal-shop .shop-grid .kit-card .kit-card__price { padding-bottom: calc((32px - var(--pill-h)) * 0.2); }
+/* 산 것: 같은 알약을 회색으로(팝업의 흐린 버튼과 같은 톤), 글자 '보유' */
+#modal-shop .shop-grid .kit-card .kit-card__price[data-price-kind="owned"] {
+  filter: grayscale(0.95) brightness(0.82);
+  color: #3a3a3a;
+  -webkit-text-stroke: 0;
+}

@@ -1,0 +1,1267 @@
+@charset "utf-8";
+/* ==========================================================================
+   모달 표준 (2026-12-01) — 게임 안의 모든 모달이 이 한 가지 골격을 쓴다.
+   이 파일은 css/frames.css 뒤에 불러온다(모달에 관한 규칙은 여기 하나에만 둔다).
+   토큰: css/tokens.css "6. 모달 표준"  ·  견본: ui/mockups/styleguide.html "7. 모달 표준"
+
+   0) 맨 위 규칙 — 글자 크기 3 · 버튼 크기 1 · 알약 스타일 1 · 간격 2 · 글자색 2
+        글자   제목 --modal-title(.modal__title) / 버튼·핵심 글자 --modal-key(.m-key, .btn) / 보조 글자 --modal-sub(.m-text, .m-note, .m-tag)
+        버튼   한 창의 버튼은 같은 높이(--m-btn)·같은 폭. 색만 다르다(주 = 주황 사암, 보조 = 연한 사암). 버튼 안에 다른 판을 넣지 않는다
+        알약   .m-tag 하나: 높이 --tag-h · 글자 --modal-sub · 테 --tag-bw --edge
+        간격   덩어리 사이 --m-gap / 덩어리 안 --m-gap-in
+        글자색 짙은 갈색(--text) / 흐린 갈색(--text-muted). 강조는 주 버튼 하나뿐. 다른 재질(회색 판 등)을 섞지 않는다
+   1) 구조 (위 → 아래, 세로 카드 하나. 화면이 작으면 같은 순서로 줄어든다 — 가로 2단 분기는 쓰지 않는다)
+        .modal > .modal__backdrop + .modal__card
+          .modal__title    제목 판: 패널 안쪽 맨 위 가운데의 알약형 사암 판(btn-primary.webp 3-slice, 한 톤 짙게).
+                           폭은 글에 맞추고(보통 패널 폭의 66% 안쪽) 닫기 버튼 자리를 넘지 않는다. 긴 제목은 글자를 0.6배까지 줄여 한 줄에
+          .modal__close    닫기: 패널 안쪽 오른쪽 위 모서리(안쪽 테에서 위·오른쪽 10px)의 작은 원(32px, 짙은 갈색 한 톤 + 크림색 X). 터치 44px. 모든 모달에서 같은 자리
+          .modal__body     주인공 요소 하나(.modal__art 그림 창 또는 큰 글) → 보조 정보 한 덩어리. 넘치면 여기만 세로 스크롤
+          .modal__actions  행동 버튼. 항상 보인다(스크롤되지 않는다)
+      한 창에서 눈에 들어오는 덩어리는 넷 이내(제목 → 주인공 → 보조 정보 → 버튼). 각주는 없거나 한 줄(.modal__foot).
+   2) 닫기 버튼: 아무것도 고르지 않고 닫아도 되는 창(도움말·구매·도구 구매·엽전)에만 둔다. 꼭 골라야 하는 창(확인·획득·실패·결과)에는 없다.
+   3) 정렬: 모든 요소 가로 가운데, 좌우 여백 같게.
+   4) 버튼 수와 순서: 둘이면 나란히(보조 왼쪽, 주 행동 오른쪽), 셋 이상이거나 글이 길면 주 버튼부터 아래로 쌓는다(.modal__actions--stack).
+      글자는 모두 같은 모양(짙은 갈색 + 밝은 아래 선, 윤곽 없음). 글자 앞 장식 아이콘은 쓰지 않는다(재화 그림 coin.webp 는 가격의 일부라 예외).
+   5) 글자가 든 모든 판(버튼·표찰·알약)은 보이는 윗면 기준 상하좌우 정가운데 (--btn-nudge / --tag-nudge 로 글꼴 기준선 보정).
+   6) 그림 창(.modal__art): 그 창의 대상 하나만, 창 높이의 약 70%로 가운데. 받침·다른 유물·장식 없음. 빛은 보상 창(획득·결과)에만.
+   7) 크기: .modal--sm 360(확인·엽전·도구 구매) · .modal--md 420(결과·획득·실패) · .modal--kit clamp(380px, 30vw, 520px) · .modal--lg 620(도움말).
+            휴대폰에서는 화면 폭 − 32px 까지. 높이는 화면 안에 들어오게 그림 창이 먼저 줄어든다.
+   8) 모션: 등장 = 배경 0.25s 페이드 + 카드 0.3s 떠오름. 퇴장 = 즉시(엔진의 hidden 토글). 내용물의 차례 등장은 쓰지 않는다
+            (보상 창의 유물·별만 한 번 튄다). 배경은 --m-dim 로 어둡게, 블러 없음.
+   ========================================================================== */
+
+.modal {
+  --mf-t: 26px;                 /* 패널 사암 테의 보이는 굵기: 위 · 좌우 · 아래 */
+  --mf-x: 23px;
+  --mf-b: 27px;
+  --m-pad: 22px;                /* 테 안쪽 좌우 여백 */
+  --m-w: var(--m-w-md);
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);    /* 칸 높이를 확정해야 카드의 max-height: 100% 가 듣는다 */
+  place-items: center;
+  padding:
+    calc(var(--safe-t) + 12px)
+    calc(var(--safe-r) + 16px)
+    calc(var(--safe-b) + 12px)
+    calc(var(--safe-l) + 16px);
+}
+
+.modal--sm { --m-w: var(--m-w-sm); }
+.modal--md { --m-w: var(--m-w-md); }
+.modal--lg { --m-w: var(--m-w-lg); }
+.modal--kit { --m-w: clamp(380px, 30vw, 520px); }
+
+/* 겹침 순서: 결과 < 획득·실패 < 도움말 < 구매 < 확인 */
+#modal-piece,
+#modal-fail { z-index: 55; }
+#modal-help { z-index: 60; }
+#modal-kit { z-index: 65; }
+#modal-confirm { z-index: 70; }
+
+.modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--m-dim);
+  animation: modal-fade 0.25s ease both;
+}
+
+.modal__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, var(--m-w));
+  max-height: 100%;
+  padding: 14px var(--m-pad) 8px;
+  border: solid transparent;
+  border-width: var(--mf-t) var(--mf-x) var(--mf-b);
+  border-image: url("../assets/ui/frames/panel.webp") 94 86 92 86 fill / 37px 34px 36px 34px / 0 stretch;
+  color: var(--text);
+  text-align: center;
+  animation: modal-card-in var(--m-dur-in) var(--ease-out) both;
+}
+
+/* 프레임 그림을 끈 상태(<html> 에 data-frames 없음)의 대체 판 */
+:root:not([data-frames="on"]) .modal__card {
+  border: var(--edge-w-lg) solid var(--edge);
+  border-image: none;
+  border-radius: var(--r-stone-lg);
+  background: linear-gradient(176deg, var(--stone-hi), var(--stone));
+}
+
+/* ---------- 1 제목 판: 패널 안쪽 맨 위 가운데 ---------- */
+.modal__title {
+  --btn-h: var(--m-plate-h);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-content: center;
+  flex: none;
+  align-self: center;
+  box-sizing: border-box;
+  min-width: calc(var(--m-plate-h) * 2.6);
+  max-width: calc(100% - 2 * (var(--m-close) + 12px - var(--m-pad)));   /* 닫기 버튼 자리 전까지. 보통은 패널 폭의 66% 안쪽이고, 긴 이름은 글자를 줄여 한 줄에 넣는다(--title-fit) */
+  min-height: var(--m-plate-h);
+  margin: 0 0 var(--m-gap);
+  padding: 4px calc(var(--m-plate-h) * 0.5) calc(var(--m-plate-h) * var(--btn-lift, 0.078) + 4px);
+  color: var(--c-ink-900);
+  font-family: var(--font-title);
+  font-size: calc(var(--modal-title) * var(--title-fit, 1));
+  font-weight: var(--fw-title);
+  letter-spacing: var(--ls-title);
+  line-height: 1.06;
+  white-space: nowrap;
+  text-shadow: 0 1.5px 0 rgba(255, 244, 220, 0.75);
+}
+
+.modal__title::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 calc(var(--m-plate-h) * 0.52);
+  border-image: url("../assets/ui/frames/btn-primary.webp") 0 80 fill / 0 calc(var(--m-plate-h) * 0.52) / 0 stretch;
+  filter: saturate(1.1) brightness(0.93);
+}
+
+.modal__title > * {
+  transform: translateY(var(--title-nudge, 0px));
+}
+
+:root:not([data-frames="on"]) .modal__title::before {
+  border: var(--edge-w) solid var(--edge);
+  border-image: none;
+  border-radius: var(--r-pill);
+  background: linear-gradient(176deg, var(--c-gold-300), var(--c-gold-500));
+}
+
+/* ---------- 닫기: 패널 안쪽 오른쪽 위 모서리. 한 톤(짙은 갈색 원 + 크림색 X), 질감·이중 테 없음 ---------- */
+.modal__close {
+  position: absolute;
+  top: 4px;                                /* 보이는 원(32px)이 안쪽 테에서 위·오른쪽 10px */
+  right: 4px;
+  z-index: 3;
+  width: var(--m-close);
+  height: var(--m-close);
+  border-radius: 50%;
+  transition: transform var(--dur-press) var(--ease-out), filter var(--dur-fast);
+}
+
+.modal__close::before {
+  content: "";
+  position: absolute;
+  inset: calc((var(--m-close) - 32px) / 2);
+  border-radius: 50%;
+  background: var(--c-wood-600);
+}
+
+.modal__close::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  background: var(--c-paper-50);
+  -webkit-mask: url("../assets/ui/icon-x-bold.svg") center / contain no-repeat;
+  mask: url("../assets/ui/icon-x-bold.svg") center / contain no-repeat;
+}
+
+@media (hover: hover) {
+  .modal__close:hover { filter: brightness(1.25); }
+}
+
+.modal__close:active { filter: brightness(0.85); transform: scale(0.94); }
+
+/* ---------- 본문 ---------- */
+.modal__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-width: none;
+}
+
+.modal__body::-webkit-scrollbar { display: none; }
+.modal__body > * { flex: none; max-width: 100%; }
+
+/* ---------- 글자: 핵심(.m-key) · 보조(.m-text) · 각주(.m-note = 보조 크기 + 흐린 색) ---------- */
+.m-key,
+.m-h2,
+.m-h3 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-title);
+  font-size: var(--modal-key);
+  font-weight: var(--fw-title);
+  letter-spacing: var(--ls-title);
+  line-height: 1.25;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.m-text,
+.m-note {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--modal-sub);
+  font-weight: var(--fw-body);
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.m-note { color: var(--text-muted); }
+
+.m-key:empty,
+.m-h2:empty,
+.m-h3:empty,
+.m-text:empty,
+.m-note:empty { display: none; }
+
+/* ---------- 표찰·알약 공통 (.m-tag) ----------
+   글자는 보이는 윗면의 정가운데: 위아래 여백을 같게 두고 줄 높이는 1, 글꼴의 기준선 치우침만 --tag-nudge 로 바로잡는다.
+   아래 두께는 상자 밖(box-shadow)에 그려 윗면 크기에 영향을 주지 않는다. */
+.m-tag {
+  display: inline-grid;
+  grid-auto-flow: column;
+  place-content: center;
+  place-items: center;
+  gap: 0.3em;
+  box-sizing: border-box;
+  height: var(--tag-h);
+  margin: 0;
+  padding: 0 0.85em;
+  border: var(--tag-bw) solid var(--edge);
+  border-radius: var(--tag-h);
+  background: rgba(255, 244, 220, 0.7);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--modal-sub);
+  font-weight: var(--fw-strong);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.m-tag > * { transform: translateY(var(--tag-nudge, 0px)); }
+
+/* ---------- 그림 창: 대상 하나만 ---------- */
+.modal__art {
+  position: relative;
+  flex: 0 1 var(--art-h, 200px);          /* 화면이 낮으면 이 창이 먼저 줄어든다 */
+  align-self: stretch;
+  min-height: 84px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: radial-gradient(90% 90% at 50% 38%, var(--c-wood-600) 0%, var(--c-wood-800) 60%, var(--c-wood-950) 100%);
+  box-shadow: inset 0 0 0 2.5px var(--edge), inset 0 7px 0 rgba(0, 0, 0, 0.28);
+}
+
+.modal__art-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 130%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 233, 168, 0.6) 0%, rgba(250, 180, 54, 0.26) 40%, rgba(250, 180, 54, 0) 72%);
+  transform: translate(-50%, -50%);
+}
+
+.modal__art-img {
+  position: absolute;
+  top: 15%;
+  left: 12%;
+  width: 76%;
+  height: 70%;
+  object-fit: contain;
+  --_zoom: var(--art-zoom, 1);            /* 유물이 프레임 안에서 작게 찍힌 그림을 키운다(기본 1) */
+  transform: scale(var(--_zoom));
+  filter: drop-shadow(0 8px 6px rgba(28, 12, 4, 0.55));
+}
+
+/* 보상 창의 유물은 한 번 떠오른다 */
+.modal--reward .modal__art-img {
+  animation: art-lift 0.7s var(--ease-out) 0.1s both;
+}
+
+/* ---------- 글자 버튼 공통(전 화면): 글자는 한 줄, 낱말 중간에서 끊지 않고, 버튼이 글자보다 좁아지지 않는다 ---------- */
+.btn,
+.help-tab,
+.finish-btn,
+.pry-btn__body {
+  flex-shrink: 0;
+  min-width: max-content;
+  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+
+/* ---------- 행동 버튼: 한 창의 버튼은 같은 높이·같은 폭, 색만 다르다 ----------
+   둘이면 나란히 같은 폭(보조 왼쪽, 주 행동 오른쪽). 글이 길어 나란히 못 들어가면 저절로 쌓인다(주 버튼이 위). */
+.modal__actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap-reverse;
+  align-self: center;
+  justify-content: center;
+  gap: 8px 10px;
+  width: min(100%, 23em);
+  padding-top: var(--m-gap);
+}
+
+.modal .modal__actions .btn {
+  --btn-h: var(--m-btn);
+  flex: 1 1 calc(50% - 5px);
+  min-width: max-content;
+  font-size: var(--modal-key);
+}
+
+/* 버튼이 하나이거나 쌓을 때: 패널 안쪽 폭의 72% (글이 더 길면 글에 맞춘다) */
+.modal__actions:has(> .btn:only-of-type),
+.modal__actions--stack {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  width: fit-content;
+  min-width: min(100%, max(72%, 230px));
+  max-width: 100%;
+}
+
+.modal .modal__actions:has(> .btn:only-of-type) .btn,
+.modal .modal__actions--stack .btn { flex: none; }
+
+.modal__actions > p { align-self: center; }
+
+/* ==========================================================================
+   결과 #modal-result — 주인공: 유물 그림 + 별
+   ========================================================================== */
+.result-stars {
+  gap: 8px;
+  margin-top: var(--m-gap);
+}
+
+.result-stars i {
+  width: 34px;
+  height: 34px;
+  animation: result-star 0.5s var(--ease-out) both;
+}
+
+.result-stars i:nth-child(1) { animation-delay: 0.35s; }
+.result-stars i:nth-child(2) { animation-delay: 0.5s; }
+.result-stars i:nth-child(3) { animation-delay: 0.65s; }
+
+.result-name { margin-top: var(--m-gap-in); }
+
+.result-desc {
+  max-width: 27em;
+  margin-top: var(--m-gap-in);
+}
+
+/* 기록: 상자 없이 한 줄. 이름은 흐린 보조 글자, 값은 핵심 글자 */
+.result-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 22px;
+  margin: var(--m-gap) 0 0;
+}
+
+.result-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.result-stat dt {
+  color: var(--text-muted);
+  font-size: var(--modal-sub);
+}
+
+.result-stat dd {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-title);
+  font-size: var(--modal-key);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+/* 이번 판에서 받은 엽전: 엔진이 [data-slot=coins-earned] 에 "+12" 를 넣는다. 비어 있으면 안 보인다 */
+.result-coins { align-items: center; }
+.result-coins img { width: 1.5em; height: auto; margin: -0.3em 0 -0.2em; }
+.result-coins dd { display: inline-flex; align-items: center; gap: 4px; }
+.result-coins:has([data-slot="coins-earned"]:empty) { display: none; }
+
+/* 엽전을 받는 순간: 엔진이 숫자 요소(또는 #hud-coins)에 .coins-pop 을 잠깐 붙인다 */
+.coins-pop {
+  display: inline-block;
+  animation: coins-pop 0.45s var(--ease-out) both;
+}
+
+@keyframes coins-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+/* ==========================================================================
+   유물 획득 #modal-piece — 주인공: 방금 떼어낸 유물 하나 + 이름
+   ========================================================================== */
+/* "유물 2 / 3" 알약과 이름은 한 묶음: 나란히 놓고 묶음 전체를 가운데에. 이름이 길면 알약 아래로 접힌다 */
+.piece-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-gap-in) 10px;
+  margin-top: var(--m-gap);
+}
+
+.piece-count [data-slot="count"] { font-variant-numeric: tabular-nums; }
+.piece-count:has([data-slot="count"]:empty) { display: none; }
+.piece-name:empty { display: none; }
+
+/* data-last="true": 마지막 유물 → 버튼 글자가 "결과 보기" */
+.piece-ok__last { display: none; }
+#modal-piece[data-last="true"] .piece-ok__next { display: none; }
+#modal-piece[data-last="true"] .piece-ok__last { display: inline; }
+
+/* ==========================================================================
+   발굴 실패 #modal-fail — 주인공: 깨진 유물 하나 + 사유. 빛 없이 차분하게(빨강 없음)
+   ========================================================================== */
+#modal-fail .modal__title::before {
+  filter: saturate(0.45) brightness(0.9);
+}
+
+#modal-fail .modal__art {
+  background: radial-gradient(90% 90% at 50% 38%, #4a3d33 0%, var(--c-wood-800) 60%, var(--c-wood-950) 100%);
+}
+
+#modal-fail .modal__art-img {
+  filter: drop-shadow(0 6px 5px rgba(28, 12, 4, 0.6)) saturate(0.85);
+}
+
+.fail-name { margin-top: var(--m-gap); }
+
+.fail-reason {
+  max-width: 24em;
+  margin-top: var(--m-gap-in);
+}
+
+/* ==========================================================================
+   확인 창 #modal-confirm (data-kind="exit|restart") — 주인공: 질문 한 줄
+   제목 판에 질문(title 슬롯), 본문에는 한두 줄 설명(body 슬롯)만. 닫기 버튼이 없으므로 제목 판은 패널 폭을 다 써도 된다.
+   ========================================================================== */
+#modal-confirm .modal__title {
+  max-width: 100%;
+  padding-inline: calc(var(--m-plate-h) * 0.4);
+}
+
+/* 줄여도 한 줄에 안 들어가는 긴 제목(표시용 스크립트가 data-wrap 을 붙인다): 두 줄 */
+.modal__title[data-wrap] { white-space: normal; text-wrap: balance; }
+
+.confirm-body { max-width: 22em; }
+
+/* ==========================================================================
+   구매 #modal-kit (CONTRACTS §9) — 덩어리 넷: 제목(키트 이름) → 그림(+난이도 표찰) → 유물 알약 → 버튼
+   세로 카드 하나. 엽전으로 열기는 해당 키트만(엔진이 hidden 을 푼다). "시험 결제" 는 버튼 아래 흐린 한 줄. 입력란 없음.
+   ========================================================================== */
+#modal-kit .modal__art {
+  --art-h: min(250px, 30vh);
+  align-self: center;
+  width: min(100%, var(--art-h) * 1.3);
+  overflow: visible;
+}
+
+/* 키트 그림은 창을 꽉 채운다(카드 일러스트) */
+#modal-kit .modal__art-img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  object-fit: cover;
+  filter: none;
+  transform: none;
+}
+
+#modal-kit .modal__art::after {            /* 그림 위의 테 */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 2.5px var(--edge);
+  pointer-events: none;
+}
+
+/* 난이도 표찰: 그림 창 윗변 가운데에 걸친다 (홈 카드의 .kit-card__level 과 같은 모양, 알약 공통 크기) */
+.m-level {
+  --dot: 0.86em;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 2;
+  display: inline-grid;
+  grid-auto-flow: column;
+  place-content: center;
+  place-items: center;
+  gap: 0.4em;
+  box-sizing: border-box;
+  height: var(--tag-h);
+  margin: 0;
+  padding: 0 0.85em;
+  border: var(--tag-bw) solid var(--edge);
+  border-radius: var(--tag-h);
+  background: rgba(46, 22, 10, 0.94);
+  color: var(--c-paper-100);
+  font-family: var(--font-body);
+  font-size: var(--modal-sub);
+  font-weight: var(--fw-strong);
+  line-height: 1;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+.m-level > :first-child { transform: translateY(var(--tag-nudge, 0px)); }
+.m-level:has(.m-level__dots:not([data-level])) { display: none; }
+
+.m-level__dots {
+  --lv: 1;
+  --dg: calc(var(--dot) * 0.3);
+  position: relative;
+  width: calc(var(--dot) * 3 + var(--dg) * 2);
+  height: var(--dot);
+  overflow: hidden;
+  color: transparent;
+  text-indent: -99em;                      /* 슬롯 글자("난이도 ●●○")는 낭독기용 */
+}
+
+.m-level__dots::before,
+.m-level__dots::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  --d: radial-gradient(circle closest-side, transparent 0 58%, rgba(255, 230, 189, 0.5) 62% 92%, transparent 96%);
+  background:
+    var(--d) 0 0 / var(--dot) var(--dot) no-repeat,
+    var(--d) calc(var(--dot) + var(--dg)) 0 / var(--dot) var(--dot) no-repeat,
+    var(--d) calc((var(--dot) + var(--dg)) * 2) 0 / var(--dot) var(--dot) no-repeat;
+}
+
+.m-level__dots::after {
+  --d: radial-gradient(circle closest-side, var(--c-gold-300) 0 30%, var(--c-gold-400) 60%, var(--c-gold-500) 92%, transparent 96%);
+  clip-path: inset(0 calc(100% - var(--dot) * var(--lv) - var(--dg) * (var(--lv) - 0.5)) 0 0);
+}
+
+.m-level__dots[data-level="2"] { --lv: 2; }
+.m-level__dots[data-level="3"] { --lv: 3; }
+
+#modal-kit .modal__body { padding-top: calc(var(--modal-sub) * 0.95); margin-top: calc(var(--m-gap) * -0.4); }   /* 표찰이 올라탄 높이 */
+
+/* 설명 줄은 구매 창에서는 보이지 않는다(낭독기에는 남는다). 우리는 키트를 판다 → 그 자리에 "구성품" */
+.kit-desc {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 구성품 표기 표준: 해시태그 글자("#청화백자 항아리"). 테두리·배경 없음, 항목 단위로만 줄바꿈, 두 줄까지.
+   엔진이 "A, B" 글자로 넣으면 표시용 스크립트가 항목 span 으로 나눈다. 알약(.m-tag)은 상태 표찰에만 쓴다 */
+.kit-contents {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 14px;
+  max-height: calc(var(--modal-key) * 1.3 * 2 + 4px);
+  margin: var(--m-gap) 0 0;
+  overflow: hidden;
+  padding: 0;
+  list-style: none;
+  color: var(--text);
+  font-family: var(--font-title);
+  font-size: var(--modal-key);
+  line-height: 1.3;
+}
+
+.kit-contents:empty { display: none; }
+.kit-contents > * { margin: 0; white-space: nowrap; }
+.kit-contents > *::before { content: "#"; color: var(--c-gold-600); }
+
+/* 가격 숫자: 버튼 글자와 같은 크기, 자릿수 폭만 고정 */
+.kit-price { font-variant-numeric: tabular-nums; }
+
+.kit-price:empty { display: none; }
+
+/* 엽전으로 열기: [엽전 그림] 400 으로 열기 — 한 줄 */
+.kit-coin {
+  width: 1.5em;
+  height: auto;
+  margin: -0.3em -0.1em -0.2em 0;
+}
+
+#btn-kit-coin [data-slot="coin-price"] { font-variant-numeric: tabular-nums; }
+#btn-kit-coin span:empty { display: none; }
+
+/* 엽전이 모자랄 때: 엔진이 #btn-kit-coin 에 aria-disabled="true" → 같은 연한 사암 판을 흐리게만(회색 판으로 바꾸지 않는다) */
+:root[data-frames="on"] .modal .modal__actions .btn--secondary[aria-disabled="true"] {
+  --tone: var(--tone-secondary);
+  color: var(--text);
+  text-shadow: 0 1px 0 rgba(255, 244, 220, 0.75);
+  opacity: 0.5;
+}
+
+/* 결제 중: 엔진이 #btn-kit-buy 에 aria-busy="true" + disabled(0.6초). 잠김 모양(회색)으로 바꾸지 않고 살짝 어둡게 맥동만 */
+:root[data-frames="on"] .modal .btn[aria-busy="true"] {
+  --tone: saturate(1.12) brightness(0.92);
+  color: var(--c-ink-900);
+  text-shadow: 0 1px 0 rgba(255, 244, 220, 0.75);
+  animation: btn-busy 0.6s ease-in-out infinite;
+}
+
+@keyframes btn-busy {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+
+/* "시험 결제, 실제 청구 없음": 버튼 바로 아래 흐린 한 줄 (항상 보인다) */
+.modal__foot {
+  flex: none;
+  padding-top: 10px;
+}
+
+/* ==========================================================================
+   엽전 설명 #modal-coins — 작은 세로 카드. 주인공: 엽전 그림 + 보유 수
+   ========================================================================== */
+#modal-coins { z-index: 65; }
+
+.coins-art {
+  flex: 0 1 104px;
+  min-height: 56px;
+  aspect-ratio: 1;
+  background: url("../assets/ui/icons/coin.webp") center / contain no-repeat;
+}
+
+.coins-balance {
+  margin-top: var(--m-gap-in);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 설명 한 문단: 가운데, 행간 일정 */
+.coins-text {
+  max-width: 19em;
+  margin-top: var(--m-gap);
+  line-height: 1.55;
+}
+
+.coins-use {
+  display: grid;
+  justify-items: center;
+  gap: var(--m-gap-in);
+  align-self: stretch;
+  margin-top: var(--m-gap);
+}
+
+.coins-use:has(.coins-kits:empty) { display: none; }
+
+/* 엽전으로 열 수 있는 키트: 이름(왼쪽) – 엽전 + 숫자(오른쪽), 같은 폭의 줄. 줄 사이 얇은 선 */
+.coins-kits {
+  display: grid;
+  width: min(100%, 250px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coin-kit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  text-align: left;
+}
+
+.coin-kit + .coin-kit { border-top: 1.5px solid var(--line); }
+
+.coin-kit__price { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.coin-kit__price img { width: 1.35em; height: auto; margin: -0.3em 0 -0.2em; }
+.coin-kit[data-state="owned"] .coin-kit__price,
+.coin-kit:not([data-state="owned"]) .coin-kit__state { display: none; }
+
+/* ==========================================================================
+   도구 구매 #modal-tool (CONTRACTS §9-3) — 주인공: 도구 그림(도구 칸 위에 올린 모습) + 효과 한 줄
+   ========================================================================== */
+.tool-art {
+  position: relative;
+  flex: 0 1 148px;
+  min-height: 84px;
+  aspect-ratio: 1;
+  background: url("../assets/ui/frames/tool-slot.webp") center / 100% 100% no-repeat;
+}
+
+.tool-art__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.tool-effect {
+  max-width: 16em;
+  margin-top: var(--m-gap);
+  font-family: var(--font-body);
+  font-weight: var(--fw-strong);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+/* ==========================================================================
+   도움말 #modal-help — 탭 2개(조작 / 도구). 한 번에 한 쪽만 보인다
+   게이지 설명은 여기 두지 않는다(발굴 화면 게이지의 설명 툴팁, css/tips.css). 도구 설명도 두지 않는다(도구함 말풍선).
+   ========================================================================== */
+/* 탭: 제목 판보다 확실히 작고 낮은 버튼. 고른 탭만 주황 */
+.help-tabs {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  gap: 6px;
+  padding-bottom: var(--m-gap);
+}
+
+.help-tab {
+  --btn-h: 36px;
+  --tone: saturate(0.45) brightness(1.16);
+  --b: 1;
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-content: center;
+  box-sizing: border-box;
+  min-width: 5.6em;
+  height: var(--btn-h);
+  padding: 0 calc(var(--btn-h) * 0.5) calc(var(--btn-h) * var(--btn-lift, 0.078));
+  color: var(--text-muted);
+  font-family: var(--font-title);
+  font-size: var(--modal-sub);
+  font-weight: var(--fw-title);
+  line-height: 1;
+}
+
+.help-tab::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 calc(var(--btn-h) * 0.52);
+  border-image: url("../assets/ui/frames/btn-primary.webp") 0 80 fill / 0 calc(var(--btn-h) * 0.52) / 0 stretch;
+  filter: var(--tone) brightness(var(--b));
+}
+
+.help-tab::after {                         /* 누르는 영역 44px */
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+
+.help-tab[aria-selected="true"] {
+  --tone: saturate(1.15) brightness(1.06);
+  color: var(--text);
+  text-shadow: 0 1px 0 rgba(255, 244, 220, 0.75);
+}
+
+@media (hover: hover) {
+  .help-tab:not([aria-selected="true"]):hover { --b: 1.08; }
+}
+
+.help-tab:active { --b: 0.9; }
+
+.help-body { align-items: stretch; }
+
+.help-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.help-panel > .m-note { margin-top: var(--m-gap); }
+
+/* ----- 조작: 그림(assets/ui/help/*.webp, 게임 그림체 360²) + 두세 낱말 + 한 줄 -----
+   그림은 CSS 배경이라 도움말이 열릴 때 처음 요청된다. */
+.gesture-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-self: stretch;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gesture {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--m-gap-in);
+}
+
+.gesture__art {
+  width: min(150px, 100%);
+  aspect-ratio: 1;
+  border-radius: 16px;
+  background: var(--c-wood-700) center / cover no-repeat;
+  box-shadow: inset 0 0 0 2px var(--edge);
+}
+
+.gesture__art--tap { background-image: url("../assets/ui/help/tap.webp"); }
+.gesture__art--drag { background-image: url("../assets/ui/help/drag.webp"); }
+.gesture__art--hold { background-image: url("../assets/ui/help/hold.webp"); }
+.gesture__desc { margin-top: -4px; }
+
+/* 확대·이동 각주는 입력 기기에 맞는 것만 */
+.help-only-mouse { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .help-only-touch { display: none; }
+  .help-only-mouse { display: block; }
+}
+
+/* 좁은 화면: 세 장을 한 줄에 그대로(각 약 30% 폭). 한 줄 설명은 두 줄까지 접힌다 */
+@media (max-width: 519px) {
+  .gesture-list { gap: 8px; }
+  .gesture__art { border-radius: 12px; }
+  .gesture__name { font-size: var(--modal-sub); }
+  .gesture__desc { font-size: 0.75rem; }
+}
+
+/* ----- 도구: "어떤 도구가 있는지"만. 도구함과 같은 순서의 가지런한 격자(한 줄 5칸, 마지막 줄도 가운데) -----
+   엔진이 #help-tools 에 #tpl-help-tool 을 복제해 넣는다(슬롯 icon · name · hint 그대로). 설명(hint)은 낭독기용으로만 남는다.
+   이름 칸은 두 줄 높이로 고정해 줄 높이가 일정하다. 잠긴 도구는 같은 격자에 자물쇠 표시로(표시용 스크립트가 data-state 를 옮긴다). */
+.help-tools {
+  --cell: 68px;
+  --gapx: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px var(--gapx);
+  width: calc(var(--cell) * 5 + var(--gapx) * 4);
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-tool {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  width: var(--cell);
+}
+
+.help-tool__icon-wrap {
+  position: relative;
+  width: var(--cell);
+  aspect-ratio: 1;
+  background: url("../assets/ui/frames/tool-slot.webp") center / 100% 100% no-repeat;
+}
+
+.help-tool__icon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.help-tool__name {
+  display: grid;
+  align-content: start;
+  width: calc(var(--cell) + var(--gapx) - 2px);
+  height: 2.4em;                           /* 두 줄 고정 */
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--modal-sub);
+  font-weight: var(--fw-strong);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.help-tool__hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 잠긴 도구: 도구함과 같은 잠금 모양(반투명 + 자물쇠) */
+.help-tool[data-state="locked"] .help-tool__icon { opacity: 0.5; filter: saturate(0.4); }
+.help-tool[data-state="locked"] .help-tool__icon-wrap { filter: grayscale(0.85) brightness(0.92); }
+.help-tool[data-state="locked"] .help-tool__icon-wrap::after {
+  content: "";
+  position: absolute;
+  right: -4%;
+  bottom: -4%;
+  width: 42%;
+  aspect-ratio: 1;
+  background: url("../assets/ui/icons/lock.webp") center / contain no-repeat;
+}
+
+@media (max-width: 519px) {
+  .help-tools {
+    --gapx: 8px;
+    --cell: clamp(44px, (100vw - 32px - 46px - 24px - 4 * 8px) / 5, 60px);
+  }
+  .help-tool__name { font-size: 0.75rem; }
+}
+
+/* ==========================================================================
+   화면 크기
+   ========================================================================== */
+/* 휴대폰 세로: 여백을 조금 줄인다 */
+@media (max-width: 420px) {
+  .modal { --m-pad: 12px; }
+}
+
+/* 휴대폰 가로(낮은 화면): 같은 세로 카드를 줄여 넣는다. 그림 창이 먼저 줄고, 테·명판·버튼이 한 단계 작아진다 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .modal {
+    --mf-t: 20px;
+    --mf-x: 18px;
+    --mf-b: 21px;
+    --m-pad: 14px;
+    padding:
+      calc(var(--safe-t) + 6px)
+      calc(var(--safe-r) + 16px)
+      calc(var(--safe-b) + 6px)
+      calc(var(--safe-l) + 16px);
+  }
+  .modal__card { border-image-width: 29px 27px 28px 27px; padding-top: 8px; padding-bottom: 4px; }
+  .modal__art { min-height: 64px; }
+  .result-stars { margin-top: 6px; }
+  .result-stars i { width: 26px; height: 26px; }
+  .result-name { margin-top: 2px; }
+  .result-desc { display: none; }                       /* 설명은 넓은 화면에서만 */
+  .result-stats { margin-top: 4px; }
+  .help-tools { --cell: 50px; --gapx: 12px; width: auto; gap: 6px var(--gapx); }
+  .help-tool__name { font-size: 0.6875rem; }
+  .gesture__art { width: 96px; }
+  #modal-help { --m-w: 680px; }
+  #modal-kit .modal__art { --art-h: 110px; min-height: 56px; }
+  .modal__art { min-height: 56px; }
+  .tool-art { flex-basis: 110px; min-height: 56px; }
+  .coins-art { flex-basis: 64px; min-height: 40px; }
+  .coins-text { margin-top: 6px; line-height: 1.4; max-width: 30em; }
+  #modal-coins { --m-w: 520px; }
+  .kit-contents { max-height: calc(var(--modal-key) * 1.3 + 2px); }
+  .modal__foot { padding-top: 4px; }
+}
+
+/* 낮은 세로 화면(360×640 급): 구매 창의 그림을 줄인다 */
+@media (orientation: portrait) and (max-height: 700px) {
+  #modal-kit .modal__art { --art-h: 24vh; }
+}
+
+/* ---------- 등장 ---------- */
+@keyframes modal-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-card-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes art-lift {
+  0% { opacity: 0; transform: translateY(10%) scale(calc(var(--_zoom) * 0.88)); }
+  60% { opacity: 1; transform: translateY(-3%) scale(var(--_zoom)); }
+  100% { opacity: 1; transform: translateY(0) scale(var(--_zoom)); }
+}
+
+@keyframes result-star {
+  0% { opacity: 0; transform: scale(0.3); }
+  70% { opacity: 1; transform: scale(1.14); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* ==========================================================================
+   QA 2026-12-01 수정 (docs/qa/2026-12-01_ui_audit.md)
+   ========================================================================== */
+
+/* ---------- D-08 패널 둘레의 가는 선(9-slice 이음선) 메우기 ----------
+   조각 경계(테두리 그림 폭 --bi-*)는 화면 배율이 정수가 아닐 때 가는 틈으로 비친다 → 그 자리 밑에 같은 색을 깐다:
+   안쪽 면에는 크림색 한 장, 사암 테를 가로지르는 여덟 곳에는 사암색 조각. 그림의 투명한 바깥 여백(약 4px)은 건드리지 않는다. */
+.modal { --bi-t: 37px; --bi-x: 34px; --bi-b: 36px; }
+
+:root[data-frames="on"] .modal__card {
+  --seam-c: #fddcaa;
+  --seam-s: #ec952f;
+  background-origin: border-box;
+  background-repeat: no-repeat;
+  background-image:
+    linear-gradient(var(--seam-c), var(--seam-c)),
+    linear-gradient(var(--seam-s), var(--seam-s)), linear-gradient(var(--seam-s), var(--seam-s)),
+    linear-gradient(var(--seam-s), var(--seam-s)), linear-gradient(var(--seam-s), var(--seam-s)),
+    linear-gradient(var(--seam-s), var(--seam-s)), linear-gradient(var(--seam-s), var(--seam-s)),
+    linear-gradient(var(--seam-s), var(--seam-s)), linear-gradient(var(--seam-s), var(--seam-s));
+  background-position:
+    calc(var(--bi-x) - 6px) calc(var(--bi-t) - 7px),
+    left 5px top calc(var(--bi-t) - 2px), right 5px top calc(var(--bi-t) - 2px),
+    left 5px bottom calc(var(--bi-b) - 2px), right 5px bottom calc(var(--bi-b) - 2px),
+    left calc(var(--bi-x) - 2px) top 5px, right calc(var(--bi-x) - 2px) top 5px,
+    left calc(var(--bi-x) - 2px) bottom 5px, right calc(var(--bi-x) - 2px) bottom 5px;
+  background-size:
+    calc(100% - 2 * var(--bi-x) + 12px) calc(100% - var(--bi-t) - var(--bi-b) + 14px),
+    var(--bi-x) 4px, var(--bi-x) 4px, var(--bi-x) 4px, var(--bi-x) 4px,
+    4px var(--bi-t), 4px var(--bi-t), 4px var(--bi-b), 4px var(--bi-b);
+}
+
+/* ---------- 긴 제목(영어 키트 이름 등): 두 줄로 접지 않는다 ----------
+   닫기 버튼 사이에 한 줄로 안 들어가면(0.6배 아래) 표시용 스크립트가 data-wide 를 붙인다 →
+   제목 판을 닫기 버튼 아래 줄로 내리고 패널 폭 전체를 쓴다. 그래도 안 되면 그때만 두 줄(data-wrap). */
+.modal__title[data-wide] {
+  max-width: 100%;
+  margin-top: calc(var(--m-close) - 14px);
+  padding-inline: calc(var(--m-plate-h) * 0.4);
+}
+
+/* ---------- D-15 획득 창 딱지: 글자와 숫자를 같은 글꼴로(한 줄) ---------- */
+.piece-count [data-slot="count"] {
+  font: inherit;
+  letter-spacing: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- D-07 구성품 해시태그: 잘라 내지 않는다 ----------
+   항목 단위로 줄바꿈해 세 줄까지(휴대폰 가로는 두 줄) 모두 보인다. 그보다 길면 표시용 스크립트가 모든 항목의 글자를 함께 줄인다(--tags-fit, 0.7 까지). */
+.kit-contents {
+  max-height: none;
+  overflow: visible;
+  gap: 2px 14px;
+  font-size: calc(var(--modal-key) * var(--tags-fit, 1));
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .kit-contents { max-height: none; margin-top: 6px; line-height: 1.2; }
+}
+
+/* ---------- D-02 도움말 '도구' 탭 ----------
+   이름은 타이틀 글꼴(둥근 메인 글꼴) · 보조 크기 한 가지(--modal-sub). 칸은 줄 단위로 가운데 정렬(마지막 줄 포함).
+   휴대폰 세로는 4열: 칸이 패널 안에 다 들어온다. 긴 영어 낱말이 칸보다 넓으면 표시용 스크립트가 이름 글자를 함께 줄인다(--help-fit, 0.8 까지). */
+.help-tools {
+  --cols: 5;
+  box-sizing: border-box;
+  width: calc((var(--cell) + var(--gapx)) * var(--cols));
+  padding: 0 calc(var(--gapx) / 2);
+}
+
+.help-tool__name {
+  width: calc(var(--cell) + var(--gapx) - 2px);
+  font-family: var(--font-title);
+  font-size: calc(var(--modal-sub) * var(--help-fit, 1));
+  font-weight: 400;
+  font-synthesis: none;
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+
+.help-tool__hint { font-size: 1px; }      /* 보이지 않는 낭독기용 글자 */
+
+@media (max-width: 519px) {
+  .help-tools {
+    --cols: 4;
+    --gapx: 10px;
+    --cell: min(64px, (100vw - 32px - 46px - 2 * var(--m-pad) - 4 * var(--gapx)) / 4);
+    gap: 8px var(--gapx);
+  }
+  .help-tool__name { font-size: calc(var(--modal-sub) * var(--help-fit, 1)); }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .help-tools { --cols: 8; --cell: 50px; --gapx: 14px; width: calc((var(--cell) + var(--gapx)) * var(--cols)); gap: 4px var(--gapx); }
+  .help-tool__name { font-size: calc(var(--modal-sub) * var(--help-fit, 1)); }
+}
+
+/* ---------- 결과 창의 별: 이 창의 주인공 (사용자: "별이 어딨니?") ----------
+   그림 창 아랫변에 걸쳐 크게(56px). 채워진 별 = 금색 + 짙은 윤곽, 빈 별 = 짙은 윤곽의 파인 자리. 차례로 한 번 튄다. */
+#modal-result .result-stars {
+  position: relative;
+  z-index: 1;
+  gap: 6px;
+  margin-top: -30px;
+  filter: drop-shadow(0 3px 0 rgba(28, 12, 4, 0.35));
+}
+
+#modal-result .result-stars i,
+#modal-result[data-stars] .result-stars i:nth-child(n) {
+  width: 60px;
+  height: 60px;
+  background: url("../assets/ui/icons/star-off.svg") center / contain no-repeat transparent;
+  -webkit-mask: none;
+  mask: none;
+}
+
+#modal-result .result-stars i:nth-child(2) { margin-top: -8px; }   /* 가운데 별을 살짝 올려 아치로 */
+
+#modal-result[data-stars="1"] .result-stars i:nth-child(-n + 1),
+#modal-result[data-stars="2"] .result-stars i:nth-child(-n + 2),
+#modal-result[data-stars="3"] .result-stars i:nth-child(-n + 3) {
+  background-image: url("../assets/ui/icons/star-on.svg");
+}
+
+#modal-result .result-name { margin-top: 10px; }
+
+@media (max-width: 420px) {
+  #modal-result .result-stars { margin-top: -26px; }
+  #modal-result .result-stars i,
+  #modal-result[data-stars] .result-stars i:nth-child(n) { width: 52px; height: 52px; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #modal-result .result-stars { margin-top: -20px; gap: 4px; }
+  #modal-result .result-stars i,
+  #modal-result[data-stars] .result-stars i:nth-child(n) { width: 40px; height: 40px; }
+  #modal-result .result-stars i:nth-child(2) { margin-top: -5px; }
+  #modal-result .result-name { margin-top: 2px; }
+}
+
+/* ---------- D-18 본문이 넘쳐 스크롤될 때: 아래에 더 있다는 표시 ----------
+   표시용 스크립트가 .modal__body 에 data-more="down" 을 붙인다(끝까지 내리면 뗀다). 아래쪽이 흐려지고 작은 화살표가 뜬다. */
+.modal__body[data-more="down"] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent 100%);
+}
+
+.modal__card:has(.modal__body[data-more="down"]) .modal__actions { position: relative; }
+
+.modal__card:has(.modal__body[data-more="down"]) .modal__actions::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  background-color: var(--c-ink-500);
+  -webkit-mask: url("../assets/ui/icon-chevron.svg") center / contain no-repeat;
+  mask: url("../assets/ui/icon-chevron.svg") center / contain no-repeat;
+  transform: rotate(90deg);
+  pointer-events: none;
+}
+
+/* 엽전 창 · 휴대폰 가로: 스크롤 없이 들어오게 그림과 보유 수를 한 줄에 */
+@media (orientation: landscape) and (max-height: 520px) {
+  #modal-coins .modal__body { flex-flow: row wrap; justify-content: center; align-content: flex-start; align-items: center; column-gap: 8px; }
+  #modal-coins .coins-art { flex: none; width: 36px; min-height: 0; }
+  #modal-coins .coins-balance { margin-top: 0; }
+  #modal-coins .coins-text,
+  #modal-coins .coins-use { flex: 0 0 100%; }
+  #modal-coins .coins-text { max-width: none; margin-top: 4px; }
+  #modal-coins .coins-use { margin-top: 6px; gap: 2px; }
+  #modal-coins .coin-kit { min-height: 30px; }
+}
+
+/* ---------- 도움말 '도구' 탭: 누른 도구의 쓰임새 (사용자: "도구를 눌러도 사용법이 따로 안 뜨네?") ----------
+   격자 아래 고정 자리(#help-tool-info). 처음에는 안내 한 줄, 도구를 누르면(마우스는 올려도) 이름 + 효과 한 줄.
+   높이를 미리 잡아 두어 글자가 바뀌어도 격자가 움직이지 않는다. 고른 칸은 판이 밝아지고 살짝 떠오른다. */
+.help-tool-info {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 100%;
+  max-width: 30em;
+  min-height: calc(var(--modal-key) * 1.3 + var(--modal-sub) * 1.45 * 2 + 2px);
+  margin: var(--m-gap) auto 0;
+  text-align: center;
+}
+
+.help-tool-info > p { margin: 0; }
+.help-tool-info__name { font-size: var(--modal-key); line-height: 1.3; }
+.help-tool-info__text { line-height: 1.45; text-wrap: balance; word-break: keep-all; }
+.help-tool-info:not([data-on]) .help-tool-info__name,
+.help-tool-info:not([data-on]) .help-tool-info__text,
+.help-tool-info[data-on] .help-tool-info__pick { display: none; }
+
+.help-tool:focus-visible { outline: none; }
+.help-tool:focus-visible .help-tool__icon-wrap { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 12px; }
+.help-tool .help-tool__icon-wrap { transition: transform var(--dur-fast), filter var(--dur-fast); }
+.help-tool[aria-current="true"] .help-tool__icon-wrap { transform: translateY(-3px); filter: brightness(1.14) saturate(1.1); }
+.help-tool[aria-current="true"][data-state="locked"] .help-tool__icon-wrap { filter: grayscale(0.85) brightness(1.04); }
+
+@media (orientation: landscape) and (max-height: 520px) {
+  /* 낮은 화면: 이름과 효과를 한 줄에 나란히(높이 한 줄) */
+  .help-tool-info { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 10px; max-width: none; min-height: calc(var(--modal-key) * 1.3); margin-top: 2px; }
+  .help-tool-info__text { line-height: 1.3; }
+  #help-panel-tools .help-tools { row-gap: 0; }
+}
+
+/* 엽전 설명 창: '엽전으로 열 수 있는 키트' 목록은 뺀다 (사용자 지시 2026-12-02) */
+#modal-coins .coins-use { display: none !important; }
+
+/* 엽전 설명 창: 보유 수(100)는 뺀다 — 엽전이 무엇인지 설명하는 창이다 (사용자 지시 2026-12-02) */
+#modal-coins .coins-balance { display: none !important; }
+/* 모든 창: 아래 버튼과 패널 아랫변 사이가 빠듯했다 → 조금 더 띄운다 (사용자 지시 2026-12-02). 버튼 줄이 없는 창은 본문 아래에 같은 여유 */
+.modal .modal__actions { padding-bottom: clamp(8px, 1.4vh, 14px); }
+.modal .modal__card > .modal__body:last-child { padding-bottom: clamp(8px, 1.4vh, 14px); }
+@media (max-height: 520px) {
+  .modal .modal__actions, .modal .modal__card > .modal__body:last-child { padding-bottom: 6px; }
+}
+
+/* 결과 창: 엽전 보상 아래 "엽전 n개로 가방 칸을 열 수 있습니다" (엔진부 2026-12-02). 보조 글자 크기(.m-note), 한 줄, 장식 없음. 누르면 가방 칸 창 */
+#modal-result .result-slot-tip {
+  margin: 2px 0 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(90, 50, 20, 0.35);
+  text-underline-offset: 3px;
+}
+
+/* QA D-4 (UI/UX부 2026-12-02): 설명 문단에서 닫는 따옴표와 조사가 갈라졌다(“바보의 금” | 이라).
+   Chrome 은 한글 옆 따옴표 뒤를 줄바꿈 자리로 보고(UAX#14 LB19a), text-wrap: balance 가 그 자리를 골랐다.
+   설명 문단은 balance 대신 pretty — 휴대폰 폭(240~300px)에서 따옴표+조사가 함께 넘어간다 */
+.result-desc,
+.fail-reason,
+.kit-desc,
+.coins-text,
+.confirm-body,
+.help-tool-info__text { text-wrap: pretty; }
+
+/* 난이도는 채운 점만 레벨 개수만큼 (1~5) — 키트 카드와 같은 규칙 (사용자 지시 2026-12-02) */
+.m-level__dots { width: calc(var(--dot) * var(--lv) + var(--dg) * (var(--lv) - 1)); }
+.m-level__dots::before { display: none; }
+.m-level__dots::after {
+  clip-path: none;
+  background:
+    var(--d) 0 0 / var(--dot) var(--dot) no-repeat,
+    var(--d) calc(var(--dot) + var(--dg)) 0 / var(--dot) var(--dot) no-repeat,
+    var(--d) calc((var(--dot) + var(--dg)) * 2) 0 / var(--dot) var(--dot) no-repeat,
+    var(--d) calc((var(--dot) + var(--dg)) * 3) 0 / var(--dot) var(--dot) no-repeat,
+    var(--d) calc((var(--dot) + var(--dg)) * 4) 0 / var(--dot) var(--dot) no-repeat;
+}
+.m-level__dots[data-level="4"] { --lv: 4; }
+.m-level__dots[data-level="5"] { --lv: 5; }

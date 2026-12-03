@@ -1,0 +1,1676 @@
+@charset "utf-8";
+/* ==========================================================================
+   프레임 그림 적용 — <html data-frames="on"> 일 때만 켜진다 (끄면 app/home/dig/modal.css 의 CSS 판으로 돌아간다)
+   그림 (assets/ui/frames/, 로고·카드와 같은 사암):
+     btn-primary.webp 480×154  알약 버튼 판. 윗면 y 10~132, 그 아래는 두께. 좌우 끝 80px 이 둥근 부분
+     btn-round.webp   256×260  둥근 사각 칸. 사암 테 + 가운데 어두운 흙 면(x 34~222, y 36~210). 아이콘은 크림색
+     panel.webp · title-plate.webp  모달 판 · 제목 명판 → css/modal.css
+   방식:
+     - 그림은 버튼의 ::before 에 깐다 → 색조(--tone)·밝기(--b) 필터가 글자·아이콘에는 걸리지 않는다.
+     - 글자 버튼은 3-slice(좌우 끝 보존, 가운데만 늘림). 높이는 --btn-h 로 고정한다(끝 폭 = 높이 × 0.52).
+     - 눌림 = 2px 내려가고 어둡게, hover(마우스만) = 밝게. 필터는 한 겹.
+   ========================================================================== */
+
+:root[data-frames="on"] {
+  --btn-h: 54px;                /* 글자 버튼 높이 */
+  --frame-btn: url("../assets/ui/frames/btn-primary.webp");
+  --frame-round: url("../assets/ui/frames/btn-round.webp");
+  --tone-secondary: saturate(0.5) brightness(1.14);     /* 보조: 같은 그림을 채도 낮추고 밝게 */
+  --tone-danger: hue-rotate(-20deg) saturate(1.25) brightness(0.9);
+  --tone-gold: saturate(1.15) brightness(1.12);
+  --tone-locked: grayscale(0.95) brightness(0.82);
+}
+
+/* ---------- 공통: 그림을 ::before 에 ---------- */
+:root[data-frames="on"] .btn,
+:root[data-frames="on"] .icon-btn:not(.icon-btn--ink),
+:root[data-frames="on"] .hud-exit,
+:root[data-frames="on"] .nav-btn__face,
+:root[data-frames="on"] .tool-btn,
+:root[data-frames="on"] .zoom__btn {
+  --tone: none;
+  --b: 1;
+  isolation: isolate;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  filter: none;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+:root[data-frames="on"] .btn::before,
+:root[data-frames="on"] .icon-btn:not(.icon-btn--ink)::before,
+:root[data-frames="on"] .hud-exit::before,
+:root[data-frames="on"] .nav-btn__face::before,
+:root[data-frames="on"] .tool-btn::before,
+:root[data-frames="on"] .zoom__btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: var(--frame-round) center / 100% 100% no-repeat;
+  -webkit-mask: none;
+  mask: none;
+  filter: var(--tone) brightness(var(--b));
+  transition: filter var(--dur-fast);
+}
+
+/* 상태 (필터 한 겹: 밝기만 바꾼다) */
+@media (hover: hover) {
+  :root[data-frames="on"] .btn:not(:disabled):not([aria-disabled="true"]):hover,
+  :root[data-frames="on"] .icon-btn:not(:disabled):hover,
+  :root[data-frames="on"] .hud-exit:hover,
+  :root[data-frames="on"] .nav-btn:not([aria-disabled="true"]):not(:disabled):hover .nav-btn__face,
+  :root[data-frames="on"] .tool-btn:not(:disabled):hover,
+  :root[data-frames="on"] .zoom__btn:not(:disabled):hover {
+    --b: 1.1;
+    transform: translateY(var(--lift));
+    filter: none;
+    background: none;
+  }
+}
+
+:root[data-frames="on"] .btn:not(:disabled):not([aria-disabled="true"]):active,
+:root[data-frames="on"] .icon-btn:not(:disabled):active,
+:root[data-frames="on"] .hud-exit:active,
+:root[data-frames="on"] .nav-btn:not([aria-disabled="true"]):not(:disabled):active .nav-btn__face,
+:root[data-frames="on"] .tool-btn:not(:disabled):active,
+:root[data-frames="on"] .zoom__btn:not(:disabled):active {
+  --b: 0.88;
+  transform: translateY(2px);
+  filter: none;
+  background: none;
+}
+
+/* ---------- 글자 버튼: btn-primary 3-slice ---------- */
+:root[data-frames="on"] .btn {
+  height: var(--btn-h);
+  min-height: 0;
+  margin-bottom: 0;
+  padding: 0 calc(var(--btn-h) * 0.3) calc(var(--btn-h) * 0.15);     /* 아래 두께만큼 글자를 올린다 */
+  border-radius: calc(var(--btn-h) / 2);
+  color: var(--c-paper-50);
+  font-size: var(--fs-lg);
+  line-height: 1.02;
+  -webkit-text-stroke: var(--stroke-sm) var(--edge);
+  paint-order: stroke fill;
+  text-shadow: var(--ts-stone-sm);
+}
+
+:root[data-frames="on"] .btn::before,
+:root[data-frames="on"] .finish-btn,
+:root[data-frames="on"] .pry-btn__body,
+:root[data-frames="on"] .hud-exit::before {
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 calc(var(--btn-h) * 0.52);
+  border-image: var(--frame-btn) 0 80 fill / 0 calc(var(--btn-h) * 0.52) / 0 stretch;
+  background: none;
+}
+
+:root[data-frames="on"] .btn--secondary,
+:root[data-frames="on"] .btn--ghost {
+  --tone: var(--tone-secondary);
+  color: var(--c-ink-900);
+  -webkit-text-stroke: 0;
+  text-shadow: var(--ts-carved);
+}
+
+:root[data-frames="on"] .btn--danger { --tone: var(--tone-danger); }
+
+:root[data-frames="on"] .btn--gold {
+  --tone: var(--tone-gold);
+  color: var(--c-ink-900);
+  -webkit-text-stroke: 0;
+  text-shadow: var(--ts-carved);
+}
+
+:root[data-frames="on"] .btn:disabled,
+:root[data-frames="on"] .btn[aria-disabled="true"],
+:root[data-frames="on"] .btn.is-locked {
+  --tone: var(--tone-locked);
+  color: #3a3a3a;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+/* 발견 버튼(완료 · 떼어내기): 같은 판을 밝게. 빛 맥동은 그대로 */
+:root[data-frames="on"] .finish-btn {
+  --btn-h: 56px;
+  height: var(--btn-h);
+  min-height: 0;
+  padding: 0 0 calc(var(--btn-h) * 0.15);
+  box-shadow: none;
+  filter: brightness(1.1);
+}
+
+:root[data-frames="on"] .finish-btn:active {
+  box-shadow: none;
+  filter: brightness(0.95);
+  transform: translateX(var(--fx)) translateY(2px);
+}
+
+:root[data-frames="on"] .pry-btn__body {
+  --btn-h: 50px;
+  height: var(--btn-h);
+  min-height: 0;
+  padding: 0 0 calc(var(--btn-h) * 0.15);
+  box-shadow: none;
+  filter: brightness(1.1);
+}
+
+:root[data-frames="on"] .pry-btn:active .pry-btn__body {
+  box-shadow: none;
+  filter: brightness(0.95);
+  transform: translateY(2px);
+}
+
+/* 나가기: 작은 알약 */
+:root[data-frames="on"] .hud-exit {
+  --btn-h: 44px;
+  height: var(--btn-h);
+  margin: 0;
+  padding: 0 calc(var(--btn-h) * 0.36) calc(var(--btn-h) * 0.13) calc(var(--btn-h) * 0.3);
+  border-radius: calc(var(--btn-h) / 2);
+}
+
+:root[data-frames="on"] .hud-exit::after {
+  inset: 0;
+}
+
+/* ---------- 둥근 칸: 메뉴 · 아이콘 버튼 · 확대 ---------- */
+:root[data-frames="on"] .nav-btn {
+  gap: 4px;
+  width: clamp(58px, 5vw, 104px);
+  font-size: clamp(0.8125rem, 0.6rem + 0.62vw, 1.25rem);
+}
+
+:root[data-frames="on"] .nav-btn__face {
+  --nb: clamp(52px, 4vw, 88px);
+  border-radius: 24%;
+}
+
+:root[data-frames="on"] .nav-btn__face .icon,
+:root[data-frames="on"] .icon-btn:not(.icon-btn--ink) .icon,
+:root[data-frames="on"] .zoom__btn .icon {
+  margin-bottom: 8%;                     /* 아래 두께만큼 위로 */
+  color: var(--c-paper-100);
+  opacity: 1;
+}
+
+:root[data-frames="on"] .nav-btn__face .icon {
+  width: 46%;
+  height: 46%;
+}
+
+:root[data-frames="on"] .nav-btn[aria-disabled="true"] .nav-btn__face,
+:root[data-frames="on"] .nav-btn:disabled .nav-btn__face,
+:root[data-frames="on"] .icon-btn:disabled {
+  --tone: var(--tone-locked);
+}
+
+:root[data-frames="on"] .nav-btn[aria-disabled="true"] .nav-btn__face .icon {
+  opacity: 0.6;
+}
+
+/* 자물쇠: 오른쪽 아래의 주황 고리 (::before 는 프레임 그림이 쓰므로 ::after 하나로 그린다) */
+:root[data-frames="on"] .nav-btn[aria-disabled="true"] .nav-btn__face::after,
+:root[data-frames="on"] .nav-btn:disabled .nav-btn__face::after {
+  right: -6%;
+  bottom: -4%;
+  width: 40%;
+  height: 40%;
+  background:
+    url("../assets/ui/icon-lock.svg") center / 62% no-repeat,
+    linear-gradient(160deg, var(--c-gold-200), var(--c-gold-400));
+}
+
+:root[data-frames="on"] .icon-btn:not(.icon-btn--ink) {
+  width: var(--touch);
+  height: var(--touch);
+  margin: 0;
+  border-radius: 24%;
+}
+
+:root[data-frames="on"] .icon-btn:not(.icon-btn--ink)::after {
+  inset: 0;
+}
+
+:root[data-frames="on"] .icon-btn:not(.icon-btn--ink) .icon {
+  width: 20px;
+  height: 20px;
+}
+
+:root[data-frames="on"] #btn-sound[aria-pressed="false"] {
+  --tone: saturate(0.4) brightness(0.85);
+}
+
+:root[data-frames="on"] .hud__actions {
+  gap: 3px;
+}
+
+/* 확대: 묶음 판을 없애고 칸 하나씩 */
+:root[data-frames="on"] .zoom {
+  gap: 2px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--c-paper-100);
+}
+
+:root[data-frames="on"] .zoom__btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 24%;
+  color: var(--c-paper-100);
+}
+
+:root[data-frames="on"] .zoom__reset {
+  padding-bottom: 3px;
+  color: var(--c-paper-50);
+  font-size: 0.625rem;
+}
+
+:root[data-frames="on"] .zoom__reset:disabled {
+  color: var(--on-dark-muted);
+}
+
+/* ---------- 도구 칸: 도구함처럼 크게. 정사각 칸(얇은 테) 위에 도구가 놓이고, 이름은 칸 밑에 ----------
+   칸 한 변 = --tool-w. PC 는 clamp(72px, min(6.1vw, 12.2vh), 132px) — 높이 기준(12.2vh)은 트레이가 화면 높이의 약 18%를 넘지 않게.
+   창이 좁으면 칸이 줄어 14개가 한 줄에 선다(정사각 유지).
+   칸 = tool-slot.webp, 받침 = toolbox.webp 9-slice(네 쇠 모서리 보존). 받침은 칸들의 폭에 맞춰 가운데에 놓이고,
+   화면이 좁으면 받침이 화면 폭을 채우고 그 안에서 좌우로 넘긴다. */
+:root[data-frames="on"] {
+  --frame-slot: url("../assets/ui/frames/tool-slot.webp");     /* 256², 얇은 나무 테 + 가죽 바닥 */
+  --frame-toolbox: url("../assets/ui/frames/toolbox.webp");    /* 1200×284, 쇠 모서리 나무 받침 (모서리 70px 보존) */
+  --slot-size: 100%;
+  --box-rim: 13px;              /* 받침 테의 보이는 굵기 */
+}
+
+/* PC·가로: 칸 한 변 = min(높이 기준 값, 도구 N 개가 화면 폭 안에 한 줄로 들어가는 최대 크기).
+   N(--tool-count) · 묶음 구분 수(--tool-seps) · 프리미엄 구분 수(--tool-prems)는 index.html 의 표시용 스크립트가
+   #toolbar 의 버튼을 세어 <html> 에 넣는다(스크립트 전 기본값 15 · 2 · 1 = 지금 도구 구성).
+   가용 폭 = 화면 폭 − 트레이 좌우 여백 − 받침 테 2 − 받침 안쪽 여백 2×6 − 칸 사이 간격 (N−1) − 묶음 구분 간격 − 여유 2px */
+:root[data-frames="on"] {
+  --tool-sep: 13px;             /* 묶음(깨기/긁기/닦기) 사이에 더 띄는 간격 */
+}
+
+@media (orientation: landscape) and (min-height: 521px) {
+  :root[data-frames="on"] {
+    --tool-gap: clamp(6px, 0.6vw, 12px);
+    --tool-by-h: clamp(72px, min(6.1vw, 12.2vh), 132px);
+    --tool-fit: calc((100vw - max(6px, var(--safe-l)) - max(6px, var(--safe-r)) - 2 * var(--box-rim) - 14px
+      - (var(--tool-count, 15) - 1) * var(--tool-gap)
+      - var(--tool-seps, 2) * var(--tool-sep)
+      - var(--tool-prems, 1) * var(--tool-gap) * 2.5) / var(--tool-count, 15));
+    --tool-w: max(44px, min(var(--tool-by-h), var(--tool-fit)));
+  }
+  /* 칸 크기를 정수 px 로 내림(그림이 흐려지지 않게) */
+  @supports (width: round(down, 1.5px, 1px)) {
+    :root[data-frames="on"] {
+      --tool-w: max(44px, round(down, min(var(--tool-by-h), var(--tool-fit)), 1px));
+    }
+  }
+}
+
+@media (orientation: portrait) {
+  :root[data-frames="on"] {
+    --tool-w: clamp(64px, calc((100vw - 42px) / 4.6), 96px);
+  }
+}
+
+:root[data-frames="on"] .toolbar-wrap {
+  padding: 5px max(6px, var(--safe-r)) calc(var(--safe-b) + 5px) max(6px, var(--safe-l));
+  background: url("../assets/ui/grain.svg"), linear-gradient(180deg, var(--c-wood-700) 0%, var(--c-wood-800) 100%);
+}
+
+:root[data-frames="on"] .toolbar {
+  align-items: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 4px 6px 5px;
+  border: var(--box-rim) solid transparent;
+  border-image: var(--frame-toolbox) 70 fill / var(--box-rim) / 0 stretch;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+:root[data-frames="on"] .toolbar > :first-child { margin-left: 0; }
+:root[data-frames="on"] .toolbar > :last-child { margin-right: 0; }
+
+/* 숫자 단축키: 칸 왼쪽 위의 작은 표시. 엔진이 [data-slot=key] 에 글자를 넣는다(비어 있으면 안 보인다) */
+.tool-btn__key {
+  position: absolute;
+  top: 5%;
+  left: 7%;
+  z-index: 1;
+  min-width: 16px;
+  padding: 0 4px 1px;
+  border-radius: 5px;
+  background: var(--edge);
+  color: var(--c-paper-100);
+  font-family: var(--font-title);
+  font-size: var(--fs-2xs);
+  line-height: 1.25;
+  text-align: center;
+}
+
+.tool-btn__key:empty {
+  display: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .tool-btn__key { display: none; }
+}
+
+:root[data-frames="on"] .tool-btn {
+  flex: none;                            /* 받침이 칸 폭에 맞춰지므로 칸은 줄어들지 않는다(--tool-w 가 화면 폭에 맞춰 정해진다) */
+  width: var(--tool-w);
+  height: auto;
+  min-height: var(--touch);
+  padding: 0;
+  border-radius: 0;
+  color: var(--c-paper-50);
+}
+
+:root[data-frames="on"] .tool-btn::before {
+  display: block;                        /* dig.css 가 낮은 화면에서 ::before(예전 단축키 표시)를 숨기는 것을 되돌린다 */
+  inset: 0 0 auto 0;
+  aspect-ratio: 1;
+  border-radius: 20%;
+  background: var(--frame-slot) center / var(--slot-size) var(--slot-size) no-repeat;
+}
+
+:root[data-frames="on"] .tool-btn__icon-wrap {
+  flex: none;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: visible;
+}
+
+:root[data-frames="on"] .tool-btn__icon {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scale(1.02);                /* 스프라이트는 프레임의 약 70% → 가죽 바닥(칸의 약 82%)의 약 86% */
+}
+
+/* 이름 글자는 화면에서 뺀다(사용자 결정 2026-12-01). 낭독기에는 남고, 이름·사용법은 말풍선(선택·마우스 hover)이 보여 준다 */
+:root[data-frames="on"] .tool-btn__name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:root[data-frames="on"] .tool-btn[aria-pressed="true"] {
+  --b: 1.28;
+  --tone: saturate(1.2);
+  transform: translateY(-4px);
+}
+
+:root[data-frames="on"] .tool-btn[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  top: 1.5%;
+  right: 1.5%;
+  bottom: auto;
+  left: 1.5%;
+  z-index: -1;
+  width: auto;
+  aspect-ratio: 1;
+  border-radius: 20%;
+  background: none;
+  box-shadow: 0 0 0 3px var(--c-gold-300), 0 0 12px 4px rgba(255, 211, 94, 0.6);
+}
+
+:root[data-frames="on"] .tool-btn[aria-pressed="true"] .tool-btn__icon {
+  transform: scale(1.1);
+}
+
+:root[data-frames="on"] .tool-btn:disabled {
+  --tone: var(--tone-locked);
+}
+
+/* 숫자 단축키 표시는 ::before 를 쓰던 것이라 프레임 판에서는 뺀다(도움말에 안내가 있다) */
+
+/* (모달의 판·제목·여백은 css/modal.css 하나에만 둔다) */
+
+@media (orientation: landscape) and (max-height: 520px) {
+  :root[data-frames="on"] {
+    --btn-h: 46px;
+    --box-rim: 9px;
+  }
+  :root[data-frames="on"] .toolbar-wrap {
+    padding-top: 3px;
+    padding-bottom: calc(var(--safe-b) + 3px);
+  }
+  :root[data-frames="on"] .toolbar {
+    padding: 3px 5px;
+  }
+}
+
+/* ==========================================================================
+   발굴 화면의 보조 UI — 얇고 조용하게 (사용자 결정 2026-12-01)
+   원칙: 발굴 화면에서 돌·나무 프레임 그림을 쓰는 것은 도구함과 주요 행동 버튼(떼어내기·완료)뿐이다.
+         그 밖의 보조 버튼(나가기 · 도움말 · 소리 · 다시 하기 · 확대)은 선 아이콘만, 판을 가리지 않게.
+   홈 화면의 메뉴 버튼은 사암 프레임을 그대로 쓴다.
+   ========================================================================== */
+
+/* ---------- 상단 띠: 얇게, 대비 낮게 ---------- */
+:root[data-frames="on"] .screen-dig .hud {
+  background: url("../assets/ui/grain.svg"), linear-gradient(180deg, var(--c-wood-700) 0%, var(--c-wood-800) 100%);
+  border-bottom: 1.5px solid var(--edge);
+  box-shadow: inset 0 1px 0 rgba(255, 215, 160, 0.12);
+  row-gap: 0;
+  padding-top: calc(var(--safe-t) + 1px);
+  padding-bottom: 3px;
+}
+
+:root[data-frames="on"] .screen-dig .hud__name {
+  font-size: var(--fs-md);
+  -webkit-text-stroke: 0;
+  text-shadow: 0 1px 0 var(--edge);
+}
+
+:root[data-frames="on"] .screen-dig .meter {
+  font-size: var(--fs-xs);
+}
+
+:root[data-frames="on"] .screen-dig .meter__label,
+:root[data-frames="on"] .screen-dig .meter__pct {
+  -webkit-text-stroke: 0;
+  text-shadow: 0 1px 0 var(--edge);
+}
+
+:root[data-frames="on"] .screen-dig .meter__track {
+  height: 9px;
+  border-width: 1.5px;
+}
+
+/* ---------- 아이콘 버튼 · 나가기: 선 아이콘만. 44px 터치 영역은 그대로 ---------- */
+:root[data-frames="on"] .screen-dig .hud .icon-btn,
+:root[data-frames="on"] .screen-dig .hud-exit {
+  --tone: none;
+  width: var(--touch);
+  height: var(--touch);
+  margin: 0;
+  border-radius: 50%;
+  color: var(--c-paper-100);
+  transform: none;
+}
+
+:root[data-frames="on"] .screen-dig .hud-exit {
+  width: auto;
+  min-width: var(--touch);
+  padding: 0 10px 0 6px;
+  border-radius: var(--r-pill);
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-strong);
+}
+
+/* ::before = hover·눌림 때만 보이는 옅은 바탕 */
+:root[data-frames="on"] .screen-dig .hud .icon-btn::before,
+:root[data-frames="on"] .screen-dig .hud-exit::before {
+  inset: 4px;
+  border: 0;
+  border-image: none;
+  border-radius: inherit;
+  background: rgba(255, 244, 220, 0);
+  filter: none;
+  transition: background-color var(--dur-fast);
+}
+
+:root[data-frames="on"] .screen-dig .hud .icon-btn .icon {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  color: inherit;
+}
+
+@media (hover: hover) {
+  :root[data-frames="on"] .screen-dig .hud .icon-btn:hover,
+  :root[data-frames="on"] .screen-dig .hud-exit:hover {
+    transform: none;
+  }
+  :root[data-frames="on"] .screen-dig .hud .icon-btn:hover::before,
+  :root[data-frames="on"] .screen-dig .hud-exit:hover::before {
+    background: rgba(255, 244, 220, 0.14);
+  }
+}
+
+:root[data-frames="on"] .screen-dig .hud .icon-btn:active,
+:root[data-frames="on"] .screen-dig .hud-exit:active {
+  transform: none;
+}
+
+:root[data-frames="on"] .screen-dig .hud .icon-btn:active::before,
+:root[data-frames="on"] .screen-dig .hud-exit:active::before {
+  background: rgba(28, 12, 4, 0.45);
+}
+
+/* 휴대폰 가로: 떠 있는 두 묶음도 같은 조용한 판으로 */
+@media (orientation: landscape) and (max-height: 520px) and (min-aspect-ratio: 17/10) {
+  :root[data-frames="on"] .screen-dig .hud {
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  :root[data-frames="on"] .screen-dig .hud__lead,
+  :root[data-frames="on"] .screen-dig .hud__actions {
+    padding: 0 4px;
+    border: 1px solid rgba(255, 230, 189, 0.3);
+    border-radius: var(--r-md);
+    background: rgba(42, 20, 10, 0.62);
+    box-shadow: none;
+  }
+}
+
+/* ---------- 확대·축소: 하나로 이어진 얇은 캡슐. 평소에는 흐리게, 쓸 때만 또렷하게 ---------- */
+:root[data-frames="on"] .screen-dig .zoom {
+  right: max(12px, var(--safe-r));
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 230, 189, 0.35);
+  border-radius: 19px;
+  background: rgba(42, 20, 10, 0.6);
+  box-shadow: none;
+  color: var(--c-paper-100);
+  opacity: 0.7;
+  transition: opacity var(--dur-fast);
+}
+
+:root[data-frames="on"] .screen-dig .zoom:hover,
+:root[data-frames="on"] .screen-dig .zoom:focus-within,
+:root[data-frames="on"] .screen-dig .zoom:has(.zoom__reset:not(:disabled)) {
+  opacity: 1;
+}
+
+:root[data-frames="on"] .screen-dig .zoom__btn {
+  width: 38px;
+  height: 36px;
+  border-radius: 0;
+  color: inherit;
+  font-family: var(--font-body);
+  font-weight: var(--fw-body);
+  transform: none;
+}
+
+:root[data-frames="on"] .screen-dig .zoom__btn::before {
+  display: none;
+}
+
+:root[data-frames="on"] .screen-dig .zoom__btn .icon {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+:root[data-frames="on"] .screen-dig .zoom__reset {
+  padding: 0;
+  color: var(--c-gold-300);              /* 확대된 동안: 강조. 누르면 원래대로 */
+  font-size: var(--fs-2xs);
+}
+
+:root[data-frames="on"] .screen-dig #zoom-level {
+  font-family: var(--font-body);
+  font-weight: var(--fw-strong);
+}
+
+:root[data-frames="on"] .screen-dig .zoom__reset:disabled {
+  color: var(--c-paper-100);
+  opacity: 0.5;                          /* 100% 일 때는 흐리게 */
+}
+
+:root[data-frames="on"] .screen-dig .zoom__btn:not(:disabled):active {
+  background: rgba(28, 12, 4, 0.5);
+  transform: none;
+}
+
+@media (hover: hover) {
+  :root[data-frames="on"] .screen-dig .zoom__btn:not(:disabled):hover {
+    background: rgba(255, 244, 220, 0.14);
+    transform: none;
+  }
+}
+
+/* 세로 캡슐(가로형 stage)일 때 칸 사이 얇은 구분선 */
+@container stage (min-aspect-ratio: 5/4) {
+  :root[data-frames="on"] .screen-dig .zoom__btn + .zoom__btn {
+    box-shadow: inset 0 1px 0 rgba(255, 230, 189, 0.2);
+  }
+}
+
+/* 터치 기기: 확대된 동안에만 보이는 배율 칩(누르면 원래대로) — 같은 캡슐 모양, 44px */
+@media (pointer: coarse) {
+  :root[data-frames="on"] .screen-dig .zoom {
+    opacity: 1;
+  }
+  :root[data-frames="on"] .screen-dig .zoom:not(:has(.zoom__reset:not(:disabled))) {
+    border: 0;
+    background: none;
+  }
+  :root[data-frames="on"] .screen-dig .zoom__reset {
+    width: auto;
+    min-width: var(--touch);
+    height: var(--touch);
+    padding: 0 14px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    font-size: var(--fs-xs);
+  }
+  :root[data-frames="on"] .screen-dig .zoom__reset-label {
+    color: var(--c-paper-100);
+    font-family: var(--font-body);
+  }
+}
+
+/* ---------- 유물 개수 칸 (엔진이 #stage 안에 만드는 .dig-pieces / .dig-piece) ----------
+   엔진은 인라인 스타일 없이 훅만 준다: 칸 안 <canvas> 에 유물 실루엣(미획득 = 어두운 단색, 획득 = 제 색),
+   data-found="true|false", data-progress(0..100), --fill(0%~100%), 획득 순간 0.45초 .dig-piece--pop.
+   점선 테는 쓰지 않는다. 진행 표시는 바탕 전체 색 바꿈이 아니라 아래부터 금빛으로 차오르는 방식 하나로 통일. */
+#stage .dig-pieces {
+  --piece: 56px;
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  gap: 11px;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+#stage .dig-piece {
+  --fill: 0%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--piece);
+  height: var(--piece);
+  overflow: hidden;
+  border: 1px solid rgba(255, 230, 189, 0.22);
+  border-radius: 14px;
+  /* 아래부터 차오르는 따뜻한 금빛 + 조용한 반투명 갈색 바탕 */
+  background:
+    linear-gradient(to top, rgba(250, 180, 54, 0.5) 0, rgba(250, 180, 54, 0.5) var(--fill), rgba(42, 20, 10, 0) var(--fill)),
+    rgba(42, 20, 10, 0.62);
+  color: var(--c-paper-100);
+  font-family: var(--font-title);
+  font-size: calc(var(--piece) * 0.46);
+  line-height: 1;
+  transition: transform 0.4s var(--ease-out), background-color 0.4s, border-color 0.4s;
+}
+
+/* 실루엣·그림: 칸의 86% 가운데 */
+#stage .dig-piece > canvas,
+#stage .dig-piece > img {
+  display: block;
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
+}
+
+/* 미획득: 실루엣이 은은하게 보이도록 살짝 밝힌다 */
+#stage .dig-piece:not([data-found="true"]) > canvas {
+  opacity: 0.78;
+  filter: brightness(1.9) sepia(0.5);
+}
+
+/* 획득: 밝은 크림 바탕 + 옅은 금색 테 */
+#stage .dig-piece[data-found="true"] {
+  border: 1.5px solid rgba(250, 180, 54, 0.85);
+  background: rgba(255, 244, 220, 0.94);
+}
+
+/* 획득 순간: 살짝 커졌다 돌아오고 밝은 테가 한 번 번쩍 */
+#stage .dig-piece--pop {
+  animation: piece-pop 0.45s var(--ease-out) both;
+}
+
+@keyframes piece-pop {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 233, 168, 0); }
+  40% { transform: scale(1.28); box-shadow: 0 0 0 4px rgba(255, 233, 168, 0.95), 0 0 16px 6px rgba(255, 211, 94, 0.7); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 233, 168, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #stage .dig-piece--pop { animation: none; border-color: var(--c-gold-200); }
+}
+
+@media (max-width: 599px), (max-height: 520px) {
+  #stage .dig-pieces {
+    --piece: 48px;
+    top: 16px;
+    gap: 9px;
+  }
+}
+
+/* ---------- 휴대폰 가로: 도구함을 낮게 (받침 테 얇게, 칸 44px → 트레이가 화면 높이의 20% 안쪽) ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root[data-frames="on"] {
+    --tool-w: 44px;
+    --tool-gap: 5px;
+    --box-rim: 7px;
+  }
+  :root[data-frames="on"] .toolbar-wrap {
+    padding-top: 2px;
+    padding-bottom: calc(var(--safe-b) + 2px);
+  }
+  :root[data-frames="on"] .toolbar {
+    padding: 2px 4px 3px;
+  }
+  :root[data-frames="on"] .tool-btn[aria-pressed="true"] {
+    transform: translateY(-2px);
+  }
+}
+
+/* ==========================================================================
+   발굴·보존 게이지 — 이 화면의 핵심 정보라 크고 또렷하게 (사용자 결정 2026-12-01, 앞의 "작게"를 뒤집는다)
+   돌에 파인 홈 + 채워지는 막대(윗면 하이라이트). 라벨·숫자는 타이틀 글꼴로 크게, 숫자는 폭이 흔들리지 않게.
+   보존이 떨어지면(#hud-preserve[data-warn="1|2"]) 초록 → 노랑 → 빨강 + 단계가 바뀔 때 짧은 흔들림.
+   나가기·보조 아이콘은 조용한 그대로 둔다(게이지가 주인공).
+   ========================================================================== */
+:root[data-frames="on"] .screen-dig {
+  --meter-h: clamp(18px, 2.5vh, 22px);                   /* 막대 높이 */
+  --meter-w: clamp(170px, 17vw, 340px);                  /* 막대 길이 (PC) */
+  --meter-fs: clamp(1.25rem, 0.9rem + 0.72vw, 1.625rem); /* 라벨·숫자 20~26px */
+}
+
+:root[data-frames="on"] .screen-dig .meter {
+  gap: 9px;
+  font-size: var(--meter-fs);
+  line-height: 1;
+}
+
+:root[data-frames="on"] .screen-dig .meter__label,
+:root[data-frames="on"] .screen-dig .meter__pct {
+  padding-bottom: 3px;
+  color: var(--c-paper-50);
+  -webkit-text-stroke: var(--stroke-sm) var(--edge);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--edge);
+}
+
+/* 라벨 앞 작은 아이콘: 발굴 = 곡괭이, 보존 = 방패 */
+:root[data-frames="on"] .screen-dig .meter__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36em;                             /* 아이콘과 글자 사이 (PC 약 8px) */
+}
+
+:root[data-frames="on"] .screen-dig .meter__label::before {
+  content: "";
+  flex: none;
+}
+
+:root[data-frames="on"] .screen-dig .meter__pct {
+  min-width: 3.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 돌에 파인 홈 */
+:root[data-frames="on"] .screen-dig .meter__track {
+  height: var(--meter-h);
+  border: 2.5px solid var(--edge);
+  background: var(--c-wood-950);
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.45), 0 1.5px 0 rgba(255, 215, 160, 0.35);
+}
+
+/* 채워지는 막대: 윗면 하이라이트 + 아랫면 그늘 */
+:root[data-frames="on"] .screen-dig .meter__fill {
+  box-shadow: inset 0 calc(var(--meter-h) * 0.3) 0 rgba(255, 255, 255, 0.38), inset 0 -3px 0 rgba(42, 17, 0, 0.3);
+}
+
+:root[data-frames="on"] .screen-dig .meter--progress .meter__fill {
+  background: linear-gradient(90deg, var(--c-gold-500), var(--c-gold-300));
+}
+
+:root[data-frames="on"] .screen-dig .meter--preserve .meter__fill {
+  background: var(--c-moss-400);
+}
+
+/* 보존 경고: 1 주의 = 노랑, 2 위험 = 빨강 */
+:root[data-frames="on"] .screen-dig #hud-preserve[data-warn="1"] { --warn-c: #f5c62c; --warn-c-soft: #ffe07a; }
+:root[data-frames="on"] .screen-dig #hud-preserve[data-warn="2"] { --warn-c: #e5482a; --warn-c-soft: #ff9a80; }
+
+:root[data-frames="on"] .screen-dig #hud-preserve[data-warn="1"] .meter__fill,
+:root[data-frames="on"] .screen-dig #hud-preserve[data-warn="2"] .meter__fill {
+  background: var(--warn-c);
+}
+
+:root[data-frames="on"] .screen-dig #hud-preserve[data-warn="1"] .meter__pct,
+:root[data-frames="on"] .screen-dig #hud-preserve[data-warn="2"] .meter__pct {
+  color: var(--warn-c-soft);
+}
+
+:root[data-frames="on"] .screen-dig #hud-preserve[data-warn="2"] .meter__track {
+  background: var(--c-wood-950);
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.45), 0 0 0 2px rgba(229, 72, 42, 0.55);
+}
+
+/* 단계가 바뀌는 순간 짧게 흔들린다 (단계마다 이름이 달라 바뀔 때마다 다시 재생된다) */
+:root[data-frames="on"] .screen-dig #hud-preserve[data-warn="1"] { animation: meter-shake-1 0.42s var(--ease-out) 1; }
+:root[data-frames="on"] .screen-dig #hud-preserve[data-warn="2"] { animation: meter-shake-2 0.5s var(--ease-out) 1; }
+
+@keyframes meter-shake-1 {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  55% { transform: translateX(3px); }
+  80% { transform: translateX(-1px); }
+}
+
+@keyframes meter-shake-2 {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-6px); }
+  35% { transform: translateX(5px); }
+  55% { transform: translateX(-4px); }
+  75% { transform: translateX(2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-frames="on"] .screen-dig #hud-preserve[data-warn] { animation: none; }
+}
+
+/* ---------- PC·가로: 띠를 게이지에 맞춰 키우고(약 62px) 두 게이지를 가운데에 ---------- */
+@media (orientation: landscape) and (min-height: 521px) {
+  :root[data-frames="on"] .screen-dig .hud {
+    grid-template:
+      "exit name meters spacer actions" 54px
+      / auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+    padding-top: calc(var(--safe-t) + 3px);
+    padding-bottom: 4px;
+  }
+  :root[data-frames="on"] .screen-dig .hud__meters {
+    gap: clamp(18px, 2.4vw, 44px);
+  }
+  :root[data-frames="on"] .screen-dig .meter {
+    flex: none;
+  }
+  :root[data-frames="on"] .screen-dig .meter__track {
+    flex: none;
+    width: var(--meter-w);
+  }
+  :root[data-frames="on"] .screen-dig .hud__name {
+    font-size: var(--fs-lg);
+  }
+}
+
+/* 좁은 가로 창: 막대 길이를 줄여 이름·버튼과 겹치지 않게 */
+@media (orientation: landscape) and (min-height: 521px) and (max-width: 1100px) {
+  :root[data-frames="on"] .screen-dig { --meter-w: clamp(90px, 14vw, 170px); --meter-fs: 1.125rem; }
+  :root[data-frames="on"] .screen-dig .hud__meters { gap: 12px; }
+}
+
+/* ---------- 휴대폰 세로: 두 게이지를 한 줄에 나란히. 숫자 17px, 막대 15px ---------- */
+@media (orientation: portrait) {
+  :root[data-frames="on"] .screen-dig {
+    --meter-h: 15px;
+    --meter-fs: 1.0625rem;
+  }
+  :root[data-frames="on"] .screen-dig .hud {
+    row-gap: 1px;
+    padding-bottom: 7px;
+  }
+  :root[data-frames="on"] .screen-dig .hud__meters {
+    gap: 12px;
+  }
+  :root[data-frames="on"] .screen-dig .meter {
+    gap: 6px;
+  }
+  :root[data-frames="on"] .screen-dig .meter__pct {
+    min-width: 2.7em;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 420px) {
+  :root[data-frames="on"] .screen-dig .meter__label::before { display: none; }
+}
+
+@media (orientation: portrait) and (min-width: 600px) {
+  :root[data-frames="on"] .screen-dig { --meter-h: 18px; --meter-fs: 1.25rem; }
+}
+
+/* ---------- 휴대폰 가로: 떠 있는 묶음 안에서도 또렷하게 ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root[data-frames="on"] .screen-dig {
+    --meter-h: 13px;
+    --meter-fs: 0.9375rem;
+  }
+  :root[data-frames="on"] .screen-dig .meter { gap: 6px; }
+  :root[data-frames="on"] .screen-dig .meter__label::before { display: none; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (min-aspect-ratio: 17/10) {
+  :root[data-frames="on"] .screen-dig .hud__info {
+    width: clamp(170px, 26vw, 230px);
+    padding: 2px 6px 6px 2px;
+  }
+  :root[data-frames="on"] .screen-dig .hud__meters { gap: 4px; }
+}
+
+/* ==========================================================================
+   안내 말풍선 — 엔진이 #stage 안에 만드는 .toast (일반 안내) · .toast--warn (손상 경고) · .toast--tip (상성 툴팁)
+   모양은 여기서 정한다(이 규칙이 있으면 엔진의 임시 인라인 모양은 쓰이지 않는다). 엔진은 글자와 opacity, 툴팁의 left/top(px)만 바꾼다.
+   도구 안내 말풍선(.tool-hint)과 같은 흙 판 계열. 누를 수 없다.
+   ========================================================================== */
+#stage .toast {
+  position: absolute;
+  top: 92px;                             /* 유물 개수 칸 바로 아래 */
+  left: 50%;
+  z-index: 5;
+  width: max-content;
+  max-width: min(340px, calc(100% - 24px));
+  padding: 6px 15px 8px;
+  border: var(--edge-w) solid var(--edge);
+  border-radius: var(--r-md);
+  background: url("../assets/ui/grain.svg"), linear-gradient(176deg, var(--c-wood-600) 0%, var(--c-wood-700) 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 215, 160, 0.25), 0 4px 0 rgba(28, 12, 4, 0.45);
+  color: var(--on-dark);
+  font-family: var(--font-body);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-strong);
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;                   /* 영어처럼 길면 두 줄 */
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.25s var(--ease-soft);
+}
+
+/* 경고: 주황 테 + 주황 글자 */
+#stage .toast--warn {
+  border-color: var(--c-gold-500);
+  box-shadow: inset 0 2px 0 rgba(255, 215, 160, 0.25), 0 0 0 2px var(--edge), 0 5px 0 rgba(28, 12, 4, 0.45);
+  color: var(--c-gold-200);
+}
+
+/* 상성 툴팁: 포인터 위. 기준점 = 아래 가운데, 작은 꼬리 */
+#stage .toast--tip {
+  top: 0;
+  left: 0;
+  max-width: min(260px, calc(100% - 24px));
+  font-size: var(--fs-sm);
+  word-break: keep-all;
+  overflow-wrap: normal;
+  text-wrap: balance;                    /* 투명도는 엔진이 인라인으로 준다(0.93) — 여기서 정하지 않는다 */
+  transform: translate(-50%, calc(-100% - 12px));
+}
+
+#stage .toast--tip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 1px);
+  width: 16px;
+  height: 9px;
+  margin-left: -8px;
+  background: var(--c-gold-500);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+@media (max-width: 599px), (max-height: 520px) {
+  #stage .toast { top: 74px; font-size: var(--fs-sm); }
+  #stage .toast--tip { top: 0; }
+}
+
+/* ==========================================================================
+   추천 도구 — #toolbar [data-recommend="true"] (엔진이 2.6초 붙인다)
+   푸른 수정빛 테가 세 번 맥동하고 살짝 들린다. 선택 상태(주황 테)와 색으로 구분된다.
+   화면 밖에 있으면 index.html 의 표시용 스크립트가 그 칸으로 부드럽게 넘긴다.
+   ========================================================================== */
+:root[data-frames="on"] .tool-btn[data-recommend="true"] {
+  transform: translateY(-3px);
+}
+
+:root[data-frames="on"] .tool-btn[data-recommend="true"]::after {
+  content: "";
+  position: absolute;
+  top: 1.5%;
+  right: 1.5%;
+  bottom: auto;
+  left: 1.5%;
+  z-index: 2;
+  width: auto;
+  aspect-ratio: 1;
+  border-radius: 20%;
+  background: none;
+  box-shadow: 0 0 0 3px var(--crystal), 0 0 14px 5px rgba(94, 195, 255, 0.7);
+  pointer-events: none;
+  animation: recommend-pulse 0.85s ease-in-out 3 both;
+}
+
+@keyframes recommend-pulse {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-frames="on"] .tool-btn[data-recommend="true"] { transform: none; }
+  :root[data-frames="on"] .tool-btn[data-recommend="true"]::after { animation: none; opacity: 1; }
+}
+
+/* ==========================================================================
+   [A] 게이지 라벨 앞 아이콘: 굵은 그림 아이콘 (assets/ui/icons/pick.webp · shield.webp)
+   그림 자체를 단순 배경으로 보여 준다 — mask · 색 덮기 · 색조 필터를 쓰지 않는다.
+   글자 높이의 약 1.25배, 글자와 세로 가운데 맞춤. 경고 단계의 색 변화는 막대·숫자에만 적용하고,
+   아이콘은 원본 그대로 둔다(위험 단계에서만 아주 약한 붉은 빛).
+   ========================================================================== */
+:root[data-frames="on"] .screen-dig .meter .meter__label::before {
+  width: 1.25em;
+  height: 1.25em;
+  margin: -0.2em 0 -0.12em;
+  background: url("../assets/ui/icons/pick.webp") center / contain no-repeat transparent;
+  -webkit-mask: none;
+  mask: none;
+  filter: none;
+}
+
+:root[data-frames="on"] .screen-dig .meter--preserve .meter__label::before {
+  background-image: url("../assets/ui/icons/shield.webp");
+}
+
+:root[data-frames="on"] .screen-dig #hud-preserve[data-warn="2"] .meter__label::before {
+  filter: drop-shadow(0 0 3px rgba(229, 72, 42, 0.75));
+}
+
+/* 좁은 휴대폰에서도 그림 아이콘은 보인다(작게) */
+@media (orientation: portrait) and (max-width: 420px) {
+  :root[data-frames="on"] .screen-dig .meter__label::before { display: block; width: 1.1em; height: 1.1em; }
+  :root[data-frames="on"] .screen-dig .meter { gap: 4px; }
+  :root[data-frames="on"] .screen-dig .meter__label { gap: 0.3em; }
+}
+
+/* ==========================================================================
+   [B] PC 에서 발굴 화면 보조 UI 를 키운다 (조용한 톤은 그대로)
+   상단 아이콘: 그림 28~36px, 누르는 영역 48~60px. 확대 캡슐: 폭 48~56px, 글자 18~20px. 나가기도 같은 비율.
+   ========================================================================== */
+@media (orientation: landscape) and (min-height: 521px) and (hover: hover) and (pointer: fine) {
+  :root[data-frames="on"] .screen-dig {
+    --hud-hit: clamp(48px, 3.1vw, 60px);
+    --hud-ico: clamp(28px, 1.9vw, 36px);
+  }
+  :root[data-frames="on"] .screen-dig .hud .icon-btn {
+    width: var(--hud-hit);
+    height: var(--hud-hit);
+  }
+  :root[data-frames="on"] .screen-dig .hud .icon-btn .icon {
+    width: var(--hud-ico);
+    height: var(--hud-ico);
+  }
+  :root[data-frames="on"] .screen-dig .hud-exit {
+    height: var(--hud-hit);
+    padding: 0 14px 0 8px;
+    gap: 6px;
+    font-size: clamp(1.0625rem, 0.8rem + 0.55vw, 1.375rem);
+  }
+  :root[data-frames="on"] .screen-dig .hud-exit .icon {
+    width: var(--hud-ico);
+    height: var(--hud-ico);
+  }
+  :root[data-frames="on"] .screen-dig .hud__actions {
+    gap: 2px;
+  }
+  :root[data-frames="on"] .screen-dig .zoom {
+    border-radius: 26px;
+  }
+  :root[data-frames="on"] .screen-dig .zoom__btn {
+    width: clamp(48px, 3.2vw, 56px);
+    height: clamp(46px, 3vw, 54px);
+  }
+  :root[data-frames="on"] .screen-dig .zoom__btn .icon {
+    width: clamp(22px, 1.5vw, 26px);
+    height: clamp(22px, 1.5vw, 26px);
+  }
+  :root[data-frames="on"] .screen-dig .zoom__reset {
+    font-size: clamp(0.9375rem, 0.7rem + 0.4vw, 1.125rem);
+  }
+}
+
+/* ==========================================================================
+   발굴 완료 버튼 #btn-finish — 화면 가로 가운데, 유물 개수 칸 바로 아래에 크게 (사용자 결정 2026-12-01)
+   오른쪽 아래 구석 배치는 폐기. 체크 아이콘 없이 글자만. 위에서 살짝 내려오며 나타나고 은은한 금빛 맥동.
+   버튼 영역만 누를 수 있고 그 밖의 판 조작은 막지 않는다. 버튼이 떠 있는 동안 안내 말풍선(.toast)은 그 아래로 내려간다.
+   ========================================================================== */
+:root[data-frames="on"] .stage-wrap .finish-btn {
+  --btn-h: clamp(64px, 8.6vh, 72px);
+  --fx: -50%;
+  top: 92px;                             /* 칸 위치 20 + 칸 56 + 간격 16 */
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  justify-content: center;
+  height: var(--btn-h);
+  min-width: calc(var(--btn-h) * 3.4);
+  padding: 0 6px calc(var(--btn-h) * 0.15);
+  color: var(--c-ink-900);
+  font-size: clamp(1.625rem, 1.2rem + 0.9vw, 1.875rem);
+  text-shadow: 0 1px 0 rgba(255, 244, 220, 0.75);
+  filter: brightness(1.1) saturate(1.1);
+  transform: translateX(var(--fx));
+  animation: finish-drop 0.6s var(--ease-out) both;
+}
+
+:root[data-frames="on"] .stage-wrap .finish-btn::before {
+  inset: 6% 3% 16%;
+  border-radius: 999px;
+  box-shadow: 0 0 22px 8px rgba(255, 211, 94, 0.75);
+}
+
+@keyframes finish-drop {
+  from { opacity: 0; transform: translateX(var(--fx)) translateY(-16px); }
+  to { opacity: 1; transform: translateX(var(--fx)) translateY(0); }
+}
+
+:root[data-frames="on"] .stage-wrap .finish-btn:active {
+  filter: brightness(0.96);
+  transform: translateX(var(--fx)) translateY(2px);
+}
+
+@media (hover: hover) {
+  :root[data-frames="on"] .stage-wrap .finish-btn:hover { filter: brightness(1.18) saturate(1.1); }
+}
+
+@media (max-width: 599px), (max-height: 520px) {
+  :root[data-frames="on"] .stage-wrap .finish-btn {
+    --btn-h: 56px;
+    top: 78px;                           /* 칸 16 + 48 + 14 */
+    font-size: 1.3125rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-frames="on"] .stage-wrap .finish-btn { animation: none; }
+  :root[data-frames="on"] .stage-wrap .finish-btn::before { animation: none; opacity: 1; }
+}
+
+/* 완료 버튼이 떠 있는 동안 일반 안내 말풍선은 버튼 아래로 */
+.stage-wrap:has(#btn-finish:not([hidden])) #stage .toast:not(.toast--tip) {
+  top: 180px;
+}
+
+@media (max-width: 599px), (max-height: 520px) {
+  .stage-wrap:has(#btn-finish:not([hidden])) #stage .toast:not(.toast--tip) {
+    top: 146px;
+  }
+}
+
+/* ---------- 떼어내기 버튼: 아이콘 없이 글자만, 크고 또렷하게 (위치는 규격대로 유물 옆) ---------- */
+:root[data-frames="on"] .pry-btn__body {
+  --btn-h: 56px;
+  justify-content: center;
+  min-width: calc(var(--btn-h) * 2.5);
+  padding: 0 4px calc(var(--btn-h) * 0.15);
+  color: var(--c-ink-900);
+  font-size: clamp(1.1875rem, 1rem + 0.5vw, 1.5rem);
+  filter: brightness(1.1) saturate(1.1);
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  :root[data-frames="on"] .pry-btn__body {
+    --btn-h: 48px;
+    padding: 0 2px calc(var(--btn-h) * 0.15);
+    font-size: var(--fs-lg);
+  }
+}
+
+/* ==========================================================================
+   글자 버튼의 글자 위치·모양 통일 (사용자 결정 2026-12-01)
+   btn-primary.webp(480×154)의 윗면(평평한 면)은 y 10~132 → 윗면 중심은 판 높이의 46.1%.
+   글자를 그 중심에 놓으려면 아래쪽에 판 높이의 7.8% 만큼만 여백을 둔다(--btn-lift).
+   좌우는 3-slice 양끝 폭이 같고 안쪽 여백도 같아 가운데다. 두 줄일 때도 가운데.
+   글자 모양: 주·보조·발견 버튼 모두 짙은 갈색 글자 + 밝은 아래 하이라이트(윤곽 없음 → 뭉치지 않는다).
+   위험 버튼만 붉은 판이라 밝은 글자 + 짙은 아래 그림자.
+   ========================================================================== */
+:root[data-frames="on"] {
+  --btn-lift: 0.078;            /* 아래 두께 보정: 판 높이 대비 */
+  --btn-nudge: 0.8px;           /* 글꼴 기준선 보정: 한글(Jua) 20px 안팎에서는 잉크가 줄 상자 위쪽으로 0.8px 치우친다(button-audit.js 로 잰 값) */
+}
+
+@media (max-width: 699px) {
+  :root[data-frames="on"] { --btn-nudge: 0px; }   /* 18px 이하에서는 보정이 필요 없다 */
+}
+
+/* 버튼 글자가 19px 로 반올림되는 폭(680~1079, tokens.css --modal-key)에서는 잉크가 반대로 1.6px 아래로 처진다 → 위로 0.8px (button-audit.js, 2026-12-02 잰 값) */
+@media (min-width: 700px) and (max-width: 1079.98px) and (min-height: 521px) {   /* 휴대폰 가로(낮은 화면)는 글자가 17px 이라 제외 */
+  :root[data-frames="on"] { --btn-nudge: -0.8px; }
+}
+
+/* 떼어내기 버튼은 글자 크기가 달라(17~24px) 보정 없이 두는 편이 모든 크기에서 가운데(오차 2px 안)다 */
+:root[data-frames="on"] .pry-btn__body { --btn-nudge: 0px; }
+:root[data-frames="on"][lang="en"] .pry-btn__body { --btn-nudge: -0.8px; }   /* 영어(Fredoka) "Pry out" 은 위로 0.8px */
+/* 발굴 완료 버튼(18~30px)은 한글에서 아래로 0.8px 이 모든 크기에서 가운데다 */
+:root[data-frames="on"]:not([lang="en"]) .stage-wrap .finish-btn { --btn-nudge: 0.8px; }
+
+:root[data-frames="on"][lang="en"] {
+  --btn-nudge: 0px;             /* 라틴(Fredoka)은 보정이 필요 없다 */
+}
+
+:root[data-frames="on"] .btn,
+:root[data-frames="on"] .stage-wrap .finish-btn,
+:root[data-frames="on"] .pry-btn__body,
+:root[data-frames="on"] .screen-dig .hud-exit {
+  display: inline-grid;
+  grid-auto-flow: column;
+  place-content: center;
+  place-items: center;
+  gap: 0.36em;
+  padding-top: 0;
+  padding-bottom: calc(var(--btn-h) * var(--btn-lift));
+  line-height: 1.04;
+  text-align: center;
+}
+
+:root[data-frames="on"] .btn {
+  padding-left: calc(var(--btn-h) * 0.3);
+  padding-right: calc(var(--btn-h) * 0.3);
+}
+
+:root[data-frames="on"] .btn > *,
+:root[data-frames="on"] .stage-wrap .finish-btn > *,
+:root[data-frames="on"] .pry-btn__body > * {
+  transform: translateY(var(--btn-nudge));
+}
+
+/* 나가기는 판이 없으므로 아래 보정을 하지 않는다 */
+:root[data-frames="on"] .screen-dig .hud-exit {
+  padding-bottom: 0;
+}
+
+:root[data-frames="on"] .btn--primary,
+:root[data-frames="on"] .btn--secondary,
+:root[data-frames="on"] .btn--ghost,
+:root[data-frames="on"] .btn--gold {
+  color: var(--c-ink-900);
+  -webkit-text-stroke: 0;
+  text-shadow: 0 1px 0 rgba(255, 244, 220, 0.75);
+}
+
+/* 위험·재시도 버튼도 글자는 같은 모양(짙은 갈색). 판의 붉은 기운만 다르다 */
+:root[data-frames="on"] .btn--danger {
+  --tone: hue-rotate(-14deg) saturate(1.2) brightness(1.02);
+  color: var(--c-ink-900);
+  -webkit-text-stroke: 0;
+  text-shadow: 0 1px 0 rgba(255, 244, 220, 0.75);
+}
+
+/* 주 버튼은 같은 그림을 조금 더 밝고 진하게 해서 보조 버튼(채도 낮춤)과 구분한다 */
+:root[data-frames="on"] .btn--primary {
+  --tone: saturate(1.12) brightness(1.06);
+}
+
+/* ==========================================================================
+   발굴 완료 버튼 — 휴대폰 가로(낮은 화면)에서는 판을 덮지 않게 오른쪽 위(보조 아이콘 묶음 바로 아래)로 옮긴다
+   판은 가운데 정사각형이라 좌우는 빈 탁자다. 크기도 한 단계 작게.
+   ========================================================================== */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root[data-frames="on"] .stage-wrap .finish-btn {
+    --btn-h: 48px;
+    --fx: 0%;
+    top: 58px;                           /* 떠 있는 보조 아이콘 묶음(44px) 바로 아래 */
+    left: auto;
+    right: max(10px, var(--safe-r));
+    min-width: calc(var(--btn-h) * 3);
+    font-size: 1.125rem;
+  }
+  .stage-wrap:has(#btn-finish:not([hidden])) #stage .toast:not(.toast--tip) {
+    top: 74px;
+  }
+}
+
+/* ==========================================================================
+   발굴판 안전 영역 — 엔진이 #stage 의 --stage-safe-* (px) 안에 판을 놓는다
+   위 = 유물 칩 아래 끝 + 8, 오른쪽 = 확대 캡슐(마우스 기기) 폭 + 여백. 터치 기기는 캡슐이 없으므로 0.
+   발굴 완료 버튼은 잠깐 뜨는 것이라 안전 영역에 넣지 않는다(판이 줄었다 늘었다 하지 않게).
+   ========================================================================== */
+#stage {
+  --stage-safe-top: 84px;                /* 칩 20 + 56 + 8 */
+  --stage-safe-right: 0px;
+  --stage-safe-bottom: 0px;
+  --stage-safe-left: 0px;
+}
+
+@media (max-width: 599px), (max-height: 520px) {
+  #stage { --stage-safe-top: 72px; }     /* 칩 16 + 48 + 8 */
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #stage { --stage-safe-right: 62px; }   /* 캡슐 38 + 오른쪽 12 + 12 */
+}
+
+@media (orientation: landscape) and (min-height: 521px) and (hover: hover) and (pointer: fine) {
+  #stage { --stage-safe-right: calc(clamp(48px, 3.2vw, 56px) + 24px); }
+}
+
+/* ==========================================================================
+   유물 칩의 그림 — 미획득 canvas.dig-piece__shape(어두운 실루엣 + 밝은 테), 획득 canvas.dig-piece__art(제 색)
+   ========================================================================== */
+#stage .dig-piece > .dig-piece__shape,
+#stage .dig-piece > .dig-piece__art {
+  width: 84%;
+  height: 84%;
+}
+
+/* 실루엣 외곽선 1px (사용자 지시 2026-12-02 "아이콘 아웃라인 1PT로 줘. 보일 듯 말 듯"): 흐린 빛 번짐(blur 1px) 대신
+   번짐 없는 1px 크림 선 — 네 방향 0-blur 그림자 */
+/* (2026-12-02 사용자 재지시 "안에 아이콘 형상에는 아웃라인 흰색 없어도 될 듯") 실루엣 외곽선은 없앰. 칸 테두리 1px 만 남김 */
+#stage .dig-piece:not([data-found="true"]) > .dig-piece__shape {
+  opacity: 1;
+  filter: none;
+}
+
+/* 칸 테두리도 또렷한 1px 실선 하나로 통일(진행 중 = 크림, 획득 = 금). 흐린 반투명 테·바깥 그림자 테는 정리 */
+#stage .dig-piece:not([data-found="true"]) {
+  border: 1px solid rgba(255, 230, 189, 0.85);
+  background:
+    linear-gradient(to top, rgba(250, 180, 54, 0.55) 0, rgba(250, 180, 54, 0.55) var(--fill), rgba(42, 20, 10, 0) var(--fill)),
+    rgba(92, 60, 38, 0.82);
+}
+
+#stage .dig-piece[data-found="true"] {
+  border: 1px solid var(--c-gold-300);
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   잠긴(프리미엄) 도구 칸 — #toolbar .tool-btn[data-state="locked"] (CONTRACTS §9-3)
+   도구 그림은 반투명·저채도, 칸은 회색 톤, 오른쪽 아래에 자물쇠. 누르면 선택되지 않고 엔진이 #modal-tool 을 연다.
+   잠긴 칸들은 도구함 맨 오른쪽에 간격을 두고 모인다(엔진: data-group="premium").
+   ========================================================================== */
+:root[data-frames="on"] .tool-btn[data-state="locked"] {
+  --tone: grayscale(0.85) brightness(0.9);
+  transform: none;
+}
+
+:root[data-frames="on"] .tool-btn[data-state="locked"] .tool-btn__icon {
+  opacity: 0.78;                         /* 2026-12-02: 0.5·채도 0.35 는 회색 칸 위에서 무슨 도구인지 안 보였다(엔진부 지적) */
+  filter: saturate(0.6);
+  transform: scale(1.02);
+}
+
+/* 자물쇠: 칸 오른쪽 아래 (버튼의 ::after 는 묶음 구분선이 쓰므로 그림 칸의 ::after 에 그린다) */
+:root[data-frames="on"] .tool-btn[data-state="locked"] .tool-btn__icon-wrap::after {
+  content: "";
+  position: absolute;
+  right: -4%;
+  bottom: -2%;
+  z-index: 2;
+  width: 40%;
+  aspect-ratio: 1;
+  background: url("../assets/ui/icons/lock.webp") center / contain no-repeat;
+}
+
+@media (hover: hover) {
+  :root[data-frames="on"] .tool-btn[data-state="locked"]:hover { --b: 1.12; transform: none; }
+}
+
+/* 풀리는 연출(data-unlocking="true", 1.2초): 칸 색과 도구 그림이 돌아오고 자물쇠가 떨어진다 */
+:root[data-frames="on"] .tool-btn[data-unlocking="true"] { --tone: none; }
+:root[data-frames="on"] .tool-btn[data-unlocking="true"] .tool-btn__icon { opacity: 1; filter: none; transition: opacity 0.8s, filter 0.8s; }
+:root[data-frames="on"] .tool-btn[data-unlocking="true"] .tool-btn__icon-wrap::after {
+  content: "";
+  position: absolute;
+  right: -4%;
+  bottom: -2%;
+  z-index: 2;
+  width: 40%;
+  aspect-ratio: 1;
+  background: url("../assets/ui/icons/lock.webp") center / contain no-repeat;
+  animation: tool-lock-drop 1s var(--ease-soft) both;
+}
+
+@keyframes tool-lock-drop {
+  0% { transform: none; opacity: 1; }
+  25% { transform: rotate(-10deg); }
+  45% { transform: rotate(8deg); }
+  100% { transform: translateY(70%) rotate(12deg); opacity: 0; }
+}
+
+:root[data-frames="on"] .toolbar > .tool-btn[data-group="premium"]:not([data-group="premium"] ~ [data-group="premium"]),
+:root[data-frames="on"] .toolbar > .tool-btn[data-state="locked"]:not([data-state="locked"] ~ [data-state="locked"]) {
+  margin-left: calc(var(--tool-gap) * 2.5);
+}
+
+/* ==========================================================================
+   나가기(#btn-back): 글자 없이 아이콘만 (사용자 결정 2026-12-01). 낭독기에는 aria-label, 마우스에는 title 툴팁.
+   오른쪽 위 보조 아이콘과 같은 크기·톤, 누르는 영역 48px 이상.
+   ========================================================================== */
+:root[data-frames="on"] .screen-dig .hud-exit {
+  display: grid;
+  place-items: center;
+  width: max(48px, var(--hud-hit, 48px));
+  min-width: 0;
+  height: max(48px, var(--hud-hit, 48px));
+  padding: 0;
+  border-radius: 50%;
+}
+
+:root[data-frames="on"] .screen-dig .hud-exit .icon {
+  width: var(--hud-ico, 22px);
+  height: var(--hud-ico, 22px);
+  margin: 0;
+}
+
+:root[data-frames="on"] .screen-dig .hud-exit__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 마우스 기기의 낮은 가로 창: 확대 캡슐과 겹치지 않게 완료 버튼을 캡슐 왼쪽에 */
+@media (orientation: landscape) and (max-height: 520px) and (hover: hover) and (pointer: fine) {
+  :root[data-frames="on"] .stage-wrap .finish-btn { right: calc(max(12px, var(--safe-r)) + 50px); }
+}
+
+/* ==========================================================================
+   도구 그림은 칸의 안쪽 가죽 바닥 안에만 (사용자 결정 2026-12-01: "튀어 나가지 않게")
+   tool-slot.webp 의 바닥은 칸의 약 9% ~ 91%. 그림 상자를 그 안쪽(여백 포함 12% ~ 88%)에 두고 contain 으로 맞춘다 →
+   스프라이트가 어떤 모양이든 테를 넘지 않는다. 선택·hover 에서도 그림을 키우지 않는다(칸 전체가 들릴 뿐).
+   ========================================================================== */
+:root[data-frames="on"] .tool-btn .tool-btn__icon,
+:root[data-frames="on"] .tool-btn[aria-pressed="true"] .tool-btn__icon,
+:root[data-frames="on"] .tool-btn[data-state="locked"] .tool-btn__icon {
+  inset: 12%;
+  width: 76%;
+  height: 76%;
+  object-fit: contain;
+  transform: none;
+}
+
+.help-tool__icon {
+  inset: 12%;
+  width: 76%;
+  height: 76%;
+}
+
+/* 단축키 배지: 엔진이 [data-slot=key] 에 글자를 넣은 칸에만(선택 도구의 왼쪽 칸 '1', 오른쪽 칸 '2').
+   칸 안쪽 바닥의 왼쪽 위 모서리, 짙은 갈색 원 + 크림색 숫자. 마우스·키보드 기기에서만 보인다 */
+.tool-btn__key { display: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  :root[data-frames="on"] .tool-btn__key:not(:empty):not([hidden]) {
+    position: absolute;
+    top: 7%;
+    left: 7%;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: clamp(16px, 22%, 20px);
+    min-width: 0;
+    aspect-ratio: 1;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--c-wood-900);
+    box-shadow: 0 0 0 1.5px rgba(255, 230, 189, 0.45);
+    color: var(--c-paper-50);
+    font-family: var(--font-title);
+    font-size: 0.75rem;
+    line-height: 1;
+  }
+}
+
+/* ==========================================================================
+   QA 2026-12-01 수정 (docs/qa/2026-12-01_ui_audit.md)
+   ========================================================================== */
+
+/* ---------- D-05 세로 화면 게이지: 두 게이지를 두 줄로 쌓는다 → 막대가 화면 폭의 대부분을 쓴다 ----------
+   줄 = [아이콘+라벨] [막대] [숫자]. 두 줄의 칸 폭을 맞춰(subgrid) 막대의 시작·끝이 같다. 태블릿은 묶음 폭 640px 까지, 가운데.
+   상단 띠는 한 줄(약 26px) 늘어난다. 375 폭에서 막대 약 230px, 768 폭에서 약 440px. */
+@media (orientation: portrait) {
+  :root[data-frames="on"] .screen-dig .hud {
+    grid-template:
+      "exit name actions" var(--touch)
+      "meters meters meters" auto
+      / auto minmax(0, 1fr) auto;
+    column-gap: 8px;
+    row-gap: 0;
+    padding-bottom: 8px;
+  }
+  :root[data-frames="on"] .screen-dig .hud__meters {
+    display: grid;
+    grid-template-columns: auto minmax(120px, 1fr) auto;
+    justify-self: center;
+    gap: 3px 8px;
+    width: min(100%, 640px);
+    padding: 0 6px 0 8px;
+  }
+  :root[data-frames="on"] .screen-dig .meter {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    min-height: 26px;
+  }
+  :root[data-frames="on"] .screen-dig .meter__track {
+    width: auto;
+    min-width: 0;
+  }
+  @supports not (grid-template-columns: subgrid) {
+    :root[data-frames="on"] .screen-dig .meter { display: flex; }
+    :root[data-frames="on"] .screen-dig .meter__label { min-width: 4.4em; }
+    :root[data-frames="on"] .screen-dig .meter__track { flex: 1; }
+  }
+}
+
+@media (orientation: portrait) and (min-width: 600px) {
+  :root[data-frames="on"] .screen-dig .hud { padding-bottom: 10px; }
+  :root[data-frames="on"] .screen-dig .hud__meters { gap: 5px 12px; }
+  :root[data-frames="on"] .screen-dig .meter { min-height: 30px; }
+}
+
+/* ---------- D-14 키트 이름: 넓은 PC 에서는 한 단계 크게. 좁은 가로 창은 가운데 맞춤용 빈 칸을 없애 이름 자리를 넓힌다 ---------- */
+@media (orientation: landscape) and (min-height: 521px) and (min-width: 1441px) {
+  :root[data-frames="on"] .screen-dig .hud__name { font-size: var(--fs-xl); }
+}
+
+@media (orientation: landscape) and (min-height: 521px) and (max-width: 1440px) {
+  :root[data-frames="on"] .screen-dig .hud {
+    grid-template:
+      "exit name meters actions" 54px
+      / auto minmax(0, 1fr) auto auto;
+  }
+}
+
+/* ---------- D-13 · D-23 확대 버튼: 마우스 기기에서도 44px, 키보드 포커스 테 ---------- */
+@media not (pointer: coarse) {
+  :root[data-frames="on"] .screen-dig .zoom__btn {
+    width: 44px;
+    height: 44px;
+  }
+  :root[data-frames="on"] .screen-dig .zoom { border-radius: 22px; }
+  #stage { --stage-safe-right: 68px; }   /* 캡슐 44 + 오른쪽 12 + 12 */
+}
+
+@media (orientation: landscape) and (min-height: 521px) and (hover: hover) and (pointer: fine) {
+  :root[data-frames="on"] .screen-dig .zoom__btn {
+    width: clamp(48px, 3.2vw, 56px);
+    height: clamp(46px, 3vw, 54px);
+  }
+  :root[data-frames="on"] .screen-dig .zoom { border-radius: 26px; }
+  #stage { --stage-safe-right: calc(clamp(48px, 3.2vw, 56px) + 24px); }
+}
+
+.zoom__btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;                  /* 캡슐이 넘치는 부분을 자르므로 안쪽에 */
+}
+
+.finish-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- D-08 판 그림의 이음선 메우기 (버튼·제목 판·탭·발견 버튼) ----------
+   3-slice(border-image)의 조각 경계는 화면 배율이 정수가 아닐 때(125%·150% 등) 가는 틈으로 비친다.
+   틈이 생기는 자리(양끝에서 판 높이 × 0.52) 밑에 판과 같은 색의 가는 띠를 깔아 뒤 배경이 비치지 않게 한다. */
+:root[data-frames="on"] .btn::before,
+:root[data-frames="on"] .modal__title::before,
+:root[data-frames="on"] .help-tab::before,
+:root[data-frames="on"] .stage-wrap .finish-btn,
+:root[data-frames="on"] .pry-btn__body {
+  --seam: linear-gradient(180deg, transparent 5%, #f6aa55 8%, #fba648 84%, #e58536 87%, #8a3406 91%, #822e02 94%, transparent 96%);
+  background:
+    var(--seam) left calc(var(--btn-h) * 0.52 - 2px) top 0 / 4px 100% no-repeat border-box,
+    var(--seam) right calc(var(--btn-h) * 0.52 - 2px) top 0 / 4px 100% no-repeat border-box;
+}
+
+/* 도구 받침(9-slice): 안쪽 바닥 밑에 같은 나무색 */
+:root[data-frames="on"] .toolbar {
+  background: #54200a padding-box;
+}
+
+/* D-04: 칸은 --tool-w 그대로(가로 화면의 예전 최소 폭 60px 을 푼다 → 1024 폭에서도 15칸이 한 줄에) */
+:root[data-frames="on"] .tool-btn { min-width: var(--touch); }
+
+/* D-20 상단 보조 아이콘: 선 아이콘(심플 — 사용자 지시)은 그대로 두되, 게이지 라벨·숫자와 같은 짙은 아래 그림자를 줘
+   같은 재료(돌판에 새긴 밝은 글자)로 읽히게 한다. 크기는 [B] 그대로(PC 28~36px) */
+:root[data-frames="on"] .screen-dig .hud .icon-btn .icon,
+:root[data-frames="on"] .screen-dig .hud-exit .icon {
+  filter: drop-shadow(0 2px 0 var(--edge));
+}
+
+/* D-14 키트 이름 = 게이지 라벨과 같은 단계(같은 글꼴·크기). 화면 제목이 보조 표시보다 작아 보이던 위계 뒤집힘을 없앤다.
+   모든 방향에서 --meter-fs 를 따른다(PC 20~26px, 좁은 가로 18px, 세로 17px, 휴대폰 가로 15px). 긴 이름은 두 줄까지(-webkit-line-clamp 2) */
+:root[data-frames="on"] .screen-dig .hud__name,
+:root[data-frames="on"] .screen-dig .hud .hud__name { font-size: var(--meter-fs); line-height: 1.1; }
+
+/* (사용자 2026-12-02) ① 게이지 숫자는 막대 바로 오른쪽에 붙여 왼쪽 정렬 — 1%~100% 로 길어지면 오른쪽으로 늘어난다(자리는 '100%' 폭만큼 잡아 막대가 흔들리지 않게)
+   ② 발굴·보존·엽전을 한 묶음으로 보고 HUD 가운데에 정렬 (넓은 가로 화면) */
+.screen-dig .meter__pct,
+:root[data-frames="on"] .screen-dig .meter__pct { text-align: left; min-width: 3.2em; }
+.screen-dig .meter,
+:root[data-frames="on"] .screen-dig .meter { gap: 8px; }
+@media (orientation: landscape) and (min-width: 1101px) and (min-height: 521px) {
+  :root[data-frames="on"] .screen-dig .hud { position: relative; }
+  :root[data-frames="on"] .screen-dig .hud__meters {
+    position: fixed;      /* 화면 폭 기준 정가운데 (HUD 칸 나눔과 상관없이) */
+    z-index: 5;
+    left: 50vw;
+    top: calc(var(--safe-t) + 3px);
+    height: 54px;
+    align-items: center;
+    transform: translateX(-50%);
+  }
+}
+/* 1101~1500 폭: 가운데 묶음이 긴 키트 이름("청동검과 청동거울")에 닿지 않게 막대를 조금 짧게 */
+@media (orientation: landscape) and (min-width: 1101px) and (max-width: 1500px) and (min-height: 521px) {
+  :root[data-frames="on"] .screen-dig { --meter-w: clamp(120px, 13vw, 190px); }
+  :root[data-frames="on"] .screen-dig .hud__meters { gap: 24px; }
+}

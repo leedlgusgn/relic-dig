@@ -1,0 +1,434 @@
+{
+ "version": 2,
+ "note": "2026-12-02 v2.1: 어쿠스틱 생악기 곡 + 자연 소리(mood nature) + 신비로운 곡(mood mystic). lufs 는 각 파일의 실측 통합 음량. gain 은 곡별 선형 보정(재생 음량 = 음악 기본 음량 × gain × lufs 보정). 파일 끝이 처음으로 이어지도록 만들어져 반복 가능. 2026-12-03 v3: 사용자가 들어 보고 고른 구성. themes = 그 홈 배경에서 먼저 나오는 곡, first = 그 배경의 첫 곡(배경마다 한 곡). 순서: 첫 곡 → 그 배경 곡(무작위) → 나머지(무작위). track06 제거, track17·18·20·23·24·26·29 추가.",
+ "crossfadeSec": 4,
+ "tracks": [
+  {
+   "id": "track01",
+   "title": {
+    "ko": "달밤의 피아노",
+    "en": "Moonlit Piano"
+   },
+   "files": [
+    "track01.ogg",
+    "track01.m4a"
+   ],
+   "duration": 53.6,
+   "loop": true,
+   "mood": "piano",
+   "use": "home+dig",
+   "lufs": -27.0,
+   "gain": 0.5,
+   "themes": [
+    "base"
+   ]
+  },
+  {
+   "id": "track02",
+   "title": {
+    "ko": "별빛 하프",
+    "en": "Starlight Harp"
+   },
+   "files": [
+    "track02.ogg",
+    "track02.m4a"
+   ],
+   "duration": 21.2,
+   "loop": true,
+   "mood": "harp",
+   "use": "home",
+   "lufs": -23.0,
+   "gain": 0.5
+  },
+  {
+   "id": "track03",
+   "title": {
+    "ko": "달빛 가야금",
+    "en": "Moonlit Gayageum"
+   },
+   "files": [
+    "track03.ogg",
+    "track03.m4a"
+   ],
+   "duration": 49.2,
+   "loop": true,
+   "mood": "east-strings",
+   "use": "home",
+   "lufs": -27.0,
+   "gain": 0.5,
+   "first": [
+    "joseon"
+   ],
+   "themes": [
+    "joseon"
+   ]
+  },
+  {
+   "id": "track04",
+   "title": {
+    "ko": "대숲의 대금",
+    "en": "Flute in the Bamboo Grove"
+   },
+   "files": [
+    "track04.ogg",
+    "track04.m4a"
+   ],
+   "duration": 51.5,
+   "loop": true,
+   "mood": "east-flute",
+   "use": "home+dig",
+   "lufs": -27.0,
+   "gain": 0.5,
+   "themes": [
+    "joseon"
+   ]
+  },
+  {
+   "id": "track05",
+   "title": {
+    "ko": "등불 아래 기타",
+    "en": "Guitar by Lantern Light"
+   },
+   "files": [
+    "track05.ogg",
+    "track05.m4a"
+   ],
+   "duration": 51.7,
+   "loop": true,
+   "mood": "guitar",
+   "use": "home+dig",
+   "lufs": -27.0,
+   "gain": 0.5,
+   "themes": [
+    "base"
+   ]
+  },
+  {
+   "id": "track07",
+   "title": {
+    "ko": "칼림바 자장가",
+    "en": "Kalimba Lullaby"
+   },
+   "files": [
+    "track07.ogg",
+    "track07.m4a"
+   ],
+   "duration": 49.5,
+   "loop": true,
+   "mood": "kalimba",
+   "use": "home+dig",
+   "lufs": -27.0,
+   "gain": 0.5
+  },
+  {
+   "id": "track08",
+   "title": {
+    "ko": "고쟁과 퉁소",
+    "en": "Guzheng and Xiao"
+   },
+   "files": [
+    "track08.ogg",
+    "track08.m4a"
+   ],
+   "duration": 56.4,
+   "loop": true,
+   "mood": "east-duet",
+   "use": "home",
+   "lufs": -27.0,
+   "gain": 0.5,
+   "themes": [
+    "joseon"
+   ]
+  },
+  {
+   "id": "track09",
+   "title": {
+    "ko": "산사의 싱잉볼",
+    "en": "Temple Singing Bowls"
+   },
+   "files": [
+    "track09.ogg",
+    "track09.m4a"
+   ],
+   "duration": 27.6,
+   "loop": true,
+   "mood": "bowls-flute",
+   "use": "home+dig",
+   "lufs": -27.0,
+   "gain": 0.5,
+   "themes": [
+    "joseon",
+    "temple"
+   ],
+   "first": [
+    "temple"
+   ]
+  },
+  {
+   "id": "track10",
+   "title": {
+    "ko": "잠든 유적",
+    "en": "Sleeping Ruins"
+   },
+   "files": [
+    "track10.ogg",
+    "track10.m4a"
+   ],
+   "duration": 24.6,
+   "loop": true,
+   "mood": "harp-flute-folk",
+   "use": "home+dig",
+   "lufs": -23.0,
+   "gain": 0.5,
+   "themes": [
+    "jungle"
+   ]
+  },
+  {
+   "id": "track11",
+   "title": {
+    "ko": "고요한 정글의 밤",
+    "en": "Quiet Jungle Night"
+   },
+   "files": [
+    "track11.ogg",
+    "track11.m4a"
+   ],
+   "duration": 74.0,
+   "loop": true,
+   "mood": "nature",
+   "use": "home+dig",
+   "lufs": -27.0,
+   "gain": 0.3,
+   "themes": [
+    "jungle"
+   ]
+  },
+  {
+   "id": "track12",
+   "title": {
+    "ko": "시냇가 풀벌레",
+    "en": "Crickets by the Brook"
+   },
+   "files": [
+    "track12.ogg",
+    "track12.m4a"
+   ],
+   "duration": 72.0,
+   "loop": true,
+   "mood": "nature",
+   "use": "home",
+   "lufs": -27.0,
+   "gain": 0.3,
+   "themes": [
+    "base",
+    "jungle",
+    "temple"
+   ],
+   "first": [
+    "jungle"
+   ]
+  },
+  {
+   "id": "track13",
+   "title": {
+    "ko": "먼 부엉이의 밤",
+    "en": "Night of the Distant Owl"
+   },
+   "files": [
+    "track13.ogg",
+    "track13.m4a"
+   ],
+   "duration": 64.0,
+   "loop": true,
+   "mood": "nature",
+   "use": "home+dig",
+   "lufs": -27.0,
+   "gain": 0.3,
+   "themes": [
+    "jungle"
+   ]
+  },
+  {
+   "id": "track14",
+   "title": {
+    "ko": "달빛 동굴의 하프",
+    "en": "Harp in the Moonlit Cave"
+   },
+   "files": [
+    "track14.ogg",
+    "track14.m4a"
+   ],
+   "duration": 23.9,
+   "loop": true,
+   "mood": "mystic",
+   "use": "home+dig",
+   "lufs": -27.0,
+   "gain": 0.5,
+   "themes": [
+    "egypt"
+   ]
+  },
+  {
+   "id": "track15",
+   "title": {
+    "ko": "잠든 사원",
+    "en": "Sleeping Temple"
+   },
+   "files": [
+    "track15.ogg",
+    "track15.m4a"
+   ],
+   "duration": 28.6,
+   "loop": true,
+   "mood": "mystic",
+   "use": "home",
+   "lufs": -27.0,
+   "gain": 0.5,
+   "themes": [
+    "temple"
+   ]
+  },
+  {
+   "id": "track17",
+   "title": {
+    "ko": "들판의 하프",
+    "en": "Meadow Thoughts"
+   },
+   "files": [
+    "track17.ogg",
+    "track17.m4a"
+   ],
+   "duration": 66.9,
+   "loop": true,
+   "mood": "harp",
+   "use": "home+dig",
+   "lufs": -27.0,
+   "gain": 0.5,
+   "themes": [
+    "base"
+   ]
+  },
+  {
+   "id": "track18",
+   "title": {
+    "ko": "새 마을의 하프",
+    "en": "A New Town"
+   },
+   "files": [
+    "track18.ogg",
+    "track18.m4a"
+   ],
+   "duration": 60.3,
+   "loop": true,
+   "mood": "harp",
+   "use": "home+dig",
+   "lufs": -27.0,
+   "gain": 0.5,
+   "themes": [
+    "jungle"
+   ]
+  },
+  {
+   "id": "track20",
+   "title": {
+    "ko": "숲과 시냇물",
+    "en": "Forest Stream"
+   },
+   "files": [
+    "track20.ogg",
+    "track20.m4a"
+   ],
+   "duration": 72.0,
+   "loop": true,
+   "mood": "nature",
+   "use": "home+dig",
+   "lufs": -27.2,
+   "gain": 0.3,
+   "themes": [
+    "temple"
+   ]
+  },
+  {
+   "id": "track23",
+   "title": {
+    "ko": "고요한 피아노",
+    "en": "Vaporware"
+   },
+   "files": [
+    "track23.ogg",
+    "track23.m4a"
+   ],
+   "duration": 71.6,
+   "loop": true,
+   "mood": "piano",
+   "use": "home+dig",
+   "lufs": -27.1,
+   "gain": 0.5
+  },
+  {
+   "id": "track24",
+   "title": {
+    "ko": "별을 바라보며",
+    "en": "Contemplate the Stars"
+   },
+   "files": [
+    "track24.ogg",
+    "track24.m4a"
+   ],
+   "duration": 64.8,
+   "loop": true,
+   "mood": "calm",
+   "use": "home+dig",
+   "lufs": -27.1,
+   "gain": 0.5
+  },
+  {
+   "id": "track26",
+   "title": {
+    "ko": "이집트 명상",
+    "en": "Egyptian Meditation"
+   },
+   "files": [
+    "track26.ogg",
+    "track26.m4a"
+   ],
+   "duration": 79.7,
+   "loop": true,
+   "mood": "mystic",
+   "use": "home+dig",
+   "lufs": -27.1,
+   "gain": 0.5,
+   "first": [
+    "base"
+   ],
+   "themes": [
+    "base",
+    "egypt"
+   ]
+  },
+  {
+   "id": "track29",
+   "title": {
+    "ko": "사막 신전",
+    "en": "Desert Temple"
+   },
+   "files": [
+    "track29.ogg",
+    "track29.m4a"
+   ],
+   "duration": 79.7,
+   "loop": true,
+   "mood": "mystic",
+   "use": "home+dig",
+   "lufs": -27.1,
+   "gain": 0.5,
+   "first": [
+    "egypt"
+   ],
+   "themes": [
+    "egypt"
+   ]
+  }
+ ]
+}

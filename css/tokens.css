@@ -1,0 +1,320 @@
+@charset "utf-8";
+/* ==========================================================================
+   디자인 토큰 — 유물 발굴 게임 ASMR (2026-12-01 로고·배경 기준 개편)
+
+   색은 로고(assets/ui/logo-game.webp)와 홈 배경(assets/backgrounds/home_*.webp)에서
+   직접 뽑았다. 주석의 "로고 …" / "배경 …" 이 뽑은 자리다.
+   재료 넷으로 화면을 짓는다:
+     바위(rock)   = 로고의 갈색 바위 몸통          → 키트 돌판, 주 버튼, HUD·도구 트레이
+     사암판(stone)= 로고의 "ASMR" 밝은 판·글자 면  → 보조 버튼, 도구 칸, 모달, 이름표
+     주황 돌(gold)= 로고의 "Game" 글자             → 강조 글자, 발견의 순간(완료·별·떼어내기)
+     수정(crystal)= 배경의 푸른 수정               → 보조 포인트(포커스 테, 지금 위치 표시)만
+   컴포넌트 CSS(app/home/dig/modal.css)는 여기의 변수를 참조한다.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   웹폰트 (사용자 승인 2026-12-01, OFL — assets/ui/fonts/OFL-*.txt)
+   타이틀 전용. 라틴·숫자는 Fredoka, 한글은 Jua 가 맡는다(unicode-range).
+   font-display: swap — 받는 동안은 기기 글꼴로 보인다. preload 하지 않는다:
+   그 글자가 화면에 실제로 쓰일 때 브라우저가 받는다(영어 화면이면 한글 파일은 거의 받지 않는다).
+   본문(--font-body)은 기기 글꼴을 쓴다. 본문 웹폰트를 넣게 되면 "Relic Body" 로 @font-face 를 추가한다.
+   -------------------------------------------------------------------------- */
+@font-face {
+  font-family: "Relic Title Latin";
+  src: url("../assets/ui/fonts/fredoka-latin.woff2") format("woff2");
+  font-weight: 400 900;                 /* 가변 400~700. 더 굵게 청해도 700 으로 그린다(가짜 굵기 없음) */
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2010-2027, U+2030-205E, U+20AC, U+2122;
+}
+
+@font-face {
+  font-family: "Relic Title KR";
+  src: url("../assets/ui/fonts/jua-kr.woff2") format("woff2");
+  font-weight: 400 900;                 /* 굵기 한 종. 가짜 굵기를 만들지 않도록 범위로 선언 */
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+1100-11FF, U+3000-303F, U+3130-318F, U+AC00-D7AF, U+25A0-25FF, U+2600-26FF;
+}
+
+:root {
+  /* ======================================================================
+     1. 색
+     ====================================================================== */
+  /* 윤곽 — 로고 글자·바위의 짙은 테두리 (로고 #2f1202 ~ #552706) */
+  --edge: #2a1100;              /* 모든 돌판·돌 글자의 윤곽선 */
+  --edge-soft: #582e16;         /* 윤곽보다 한 단계 옅은 선 (칸 구분) */
+
+  /* 바위(사암 덩어리) — 카드 프레임의 사암 테 (card.webp #e6a566 ~ #f1b67f, 그늘 #cc7a3f) · 로고 바위와 같은 계열 */
+  --rock-hi: #f4bd85;           /* 윗면 밝은 쪽 */
+  --rock: #e6a566;              /* 기본 면 */
+  --rock-lo: #cf8446;           /* 아랫면 어두운 쪽 */
+  --rock-side: #82462b;         /* 두께(옆면) */
+  --rock-deep: #3f2213;         /* 로고 받침 바위: HUD·트레이의 어두운 면 (로고 #411c06) */
+
+  /* 사암판 — 카드 프레임의 이름판 (card.webp #e8b682) · 로고의 "ASMR" 판 (로고 #fccb94) */
+  --stone-hi: #fde0bd;          /* 윗면 */
+  --stone: #ecbd8c;             /* 기본 면 */
+  --stone-lo: #dca26d;          /* 아랫면 */
+  --stone-side: #aa6d40;        /* 두께(옆면) (로고 #a3672d) */
+
+  /* 주황 돌 — 로고의 "Game" 글자 (로고 #fac44d → #e9862e) */
+  --c-gold-200: #ffe9a8;        /* 가장 밝은 빛 */
+  --c-gold-300: #ffd35e;        /* 글자 윗면 */
+  --c-gold-400: #fab436;        /* 글자 기본 */
+  --c-gold-500: #f08a1e;        /* 글자 아랫면 */
+  --c-gold-600: #c9680a;        /* 주황 돌의 옆면 */
+  --c-gold-700: #8f4406;        /* 주황 돌의 가장 어두운 옆면 */
+
+  /* 수정 — 배경의 푸른 수정 (배경 #4b7291, 빛나는 면은 더 밝다) */
+  --crystal-hi: #bfe9ff;        /* 수정의 흰 빛 */
+  --crystal: #5ec3ff;           /* 포커스 테 · 지금 위치 */
+  --crystal-lo: #2a7fc0;        /* 수정 그늘 */
+
+  /* 등불 — 배경의 등불빛 (배경 #f2deb9) */
+  --lantern: #ffd98a;           /* 따뜻한 빛 (hover 테, 획득 연출) */
+
+  /* 구운 토기 — 로고의 토기 (로고 #e9862e 보다 붉은 쪽): 위험·재시도 */
+  --c-clay-400: #f08a5c;
+  --c-clay-500: #cf5a2c;
+  --c-clay-700: #7e2c0e;
+
+  /* 잎 — 로고의 잎 (로고 #4e6a0a 보다 밝게): 보존도 */
+  --c-moss-400: #b3d45c;
+  --c-moss-500: #7aa62e;
+
+  /* 쇠 — 로고의 곡괭이 날: 잠긴 버튼 */
+  --m-iron-hi: #c4cbd0;
+  --m-iron: #8d979d;
+  --m-iron-lo: #5f686e;
+
+  /* 글자색 (사암판 위) — 로고 윤곽에서 */
+  --c-ink-900: #2a1100;         /* 본문 */
+  --c-ink-700: #4d2409;         /* 부드러운 본문 */
+  --c-ink-500: #6e3a14;         /* 설명·보조 (사암판 위 대비 5:1) */
+  --c-ink-400: #9a6230;         /* 장식 선·아이콘 */
+
+  /* 글자색 (바위·어두운 면 위) — 로고 글자 면에서 */
+  --c-paper-50: #fff4dc;        /* 돌 글자의 가장 밝은 면 */
+  --c-paper-100: #fde0bd;
+  --c-paper-200: #ecbd8c;
+
+  /* 깊은 흙 — 카드 프레임의 파인 창 (card.webp #552f1c, 그늘 #3f2213) · 배경의 젖은 흙 (배경 #553321) */
+  --c-wood-950: #1c0c04;
+  --c-wood-900: #2a140a;
+  --c-wood-800: #3f2213;
+  --c-wood-700: #552f1c;
+  --c-wood-600: #6e3d20;
+  --c-wood-500: #865a3f;        /* 배경의 마른 흙바닥 (배경 #865a3f) */
+
+  /* 이전 이름 (다른 CSS 가 아직 쓰는 별칭) */
+  --c-linen-300: var(--stone);
+  --c-linen-400: var(--stone-lo);
+  --c-linen-500: #c98848;
+  --c-linen-600: var(--stone-side);
+  --m-wet-soil: var(--c-wood-900);
+  --m-label: var(--c-paper-100);
+  --m-leaf: var(--c-gold-300);
+  --m-seal-ink: #b8431a;
+
+  /* ---- 의미 토큰 ---- */
+  --bg-home: var(--c-wood-900);          /* 홈 바탕 (배경 그림이 뜨기 전) */
+  --bg-dig: var(--c-wood-900);           /* 발굴 화면 바탕 */
+  --text: var(--c-ink-900);              /* 사암판 위 본문 */
+  --text-soft: var(--c-ink-700);
+  --text-muted: var(--c-ink-500);
+  --on-dark: var(--c-paper-100);         /* 어두운 면 위 본문 */
+  --on-dark-soft: #f0c890;
+  --on-dark-muted: #c9955a;
+  --line: rgba(58, 23, 4, 0.22);         /* 사암판 위 가는 구분선 */
+  --line-strong: rgba(58, 23, 4, 0.45);
+  --panel: rgba(38, 17, 6, 0.92);        /* 발굴판 위에 뜨는 어두운 판 */
+  --panel-float: rgba(38, 17, 6, 0.84);
+  --panel-line: rgba(255, 230, 189, 0.28);
+  --accent: var(--c-gold-400);
+  --star-on: var(--c-gold-400);
+  --star-off: rgba(58, 23, 4, 0.25);
+  --star-off-dark: rgba(255, 230, 189, 0.25);
+  --focus: var(--crystal);               /* 키보드 포커스 테 = 수정빛 */
+  --tile: var(--stone);                  /* (별칭) 도구 칸 */
+  --tile-lo: var(--stone-lo);
+  --tile-on: var(--c-paper-50);
+  --tile-on-lo: var(--stone-hi);
+
+  /* ======================================================================
+     2. 글꼴 — 타이틀용과 본문용 둘로 나눈다
+     ====================================================================== */
+  /* 타이틀: 로고처럼 굵고 둥근 글자. 제목·버튼·이름표·숫자.
+     순서 = 웹폰트(들어오면) → 기기의 둥근 글꼴(애플) → 굵은 한글 고딕(애플·윈도우·안드로이드) */
+  --font-title: "Relic Title Latin", "Relic Title KR", ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold",
+    "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif;
+  /* 본문: 읽기 쉬운 고딕 하나. 설명·도움말·사유 */
+  --font-body: "Relic Body", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR",
+    system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-title);     /* (별칭) */
+  --font-ui: var(--font-body);           /* (별칭) */
+
+  /* 굵기 */
+  --fw-body: 500;               /* 본문 */
+  --fw-strong: 700;             /* 본문 강조·라벨 */
+  --fw-title: 900;              /* 타이틀·버튼 (글꼴에 없으면 가장 굵은 것으로 내려간다) */
+
+  /* 크기 단계 — clamp 로 휴대폰(360px)~PC(1920px) 사이를 잇는다 */
+  --fs-2xs: 0.6875rem;                                   /* 11  HUD 아주 작은 글자 */
+  --fs-xs: 0.75rem;                                      /* 12  설명·배지 */
+  --fs-sm: 0.8125rem;                                    /* 13  작은 본문 */
+  --fs-md: clamp(0.875rem, 0.84rem + 0.16vw, 0.9375rem); /* 14~15 본문·버튼 */
+  --fs-lg: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);      /* 16~18 큰 버튼·카드 제목 */
+  --fs-xl: clamp(1.1875rem, 1.1rem + 0.4vw, 1.375rem);   /* 19~22 작은 제목 */
+  --fs-2xl: clamp(1.4375rem, 1.3rem + 0.7vw, 1.75rem);   /* 23~28 모달 제목 */
+  --fs-3xl: clamp(1.75rem, 1.5rem + 1.2vw, 2.25rem);     /* 28~36 큰 제목 */
+
+  /* 행간 */
+  --lh-tight: 1.15;             /* 타이틀·버튼 */
+  --lh-snug: 1.3;               /* 카드 제목·라벨 */
+  --lh-body: 1.55;              /* 본문 */
+
+  /* 자간 */
+  --ls-title: -0.01em;          /* 굵은 타이틀은 살짝 좁게 */
+  --ls-body: 0;
+  --ls-label: 0.02em;           /* 작은 라벨은 살짝 넓게 */
+
+  /* 돌 글자 효과 (로고 글자 방식): 밝은 글자 + 깔끔한 한 겹 짙은 윤곽 + 아래로 떨어지는 두께.
+     윤곽은 -webkit-text-stroke + paint-order(글자 뒤에 그림)로 그린다 → app.css "돌 글자 윤곽 묶음".
+     --stroke-* 는 전체 굵기(바깥으로 보이는 것은 절반), --ts-stone-* 는 아래 두께.
+     글자색은 쓰는 쪽에서 정한다 (--c-paper-50 = 사암 글자, --c-gold-300 = 주황 글자). */
+  --stroke-sm: 3px;             /* 12~15px 글자 */
+  --stroke: 4px;                /* 15~22px 글자 */
+  --stroke-lg: 6px;             /* 23px 이상 제목 */
+  --ts-stone-sm: 0 2px 0 var(--edge);
+  --ts-stone: 0 3px 0 var(--edge);
+  --ts-stone-lg: 0 4px 0 var(--edge);
+  --ts-carved: 0 1px 0 rgba(255, 244, 220, 0.6);   /* 사암판에 새긴 어두운 글자 */
+
+  /* ======================================================================
+     3. 간격 · 모서리 · 두께 · 그림자
+     ====================================================================== */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+
+  /* 모서리: 굵고 둥글게, 네 귀는 같게(반듯하게) */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+  --r-stone-sm: 10px;        /* 작은 칩·아이콘 버튼 */
+  --r-stone: 14px;       /* 버튼·도구 칸 */
+  --r-stone-lg: 22px;    /* 모달·큰 판 */
+
+  /* 윤곽 굵기와 돌판 두께 */
+  --edge-w: 2.5px;              /* 버튼·칸의 윤곽선 */
+  --edge-w-lg: 3.5px;           /* 모달·큰 판의 윤곽선 */
+  --depth: 5px;                 /* 버튼 두께 (눌리면 --depth-down 으로 줄어든다) */
+  --depth-down: 1px;
+  --depth-lg: 8px;              /* 모달·큰 판 두께 */
+
+  /* 면의 빛: 윗모서리 밝은 선 + 아랫모서리 그늘 */
+  --bevel-stone: inset 0 2px 0 rgba(255, 250, 235, 0.75), inset 0 -2px 0 rgba(163, 103, 45, 0.4);
+  --bevel-rock: inset 0 2px 0 rgba(255, 215, 160, 0.5), inset 0 -2px 0 rgba(65, 28, 6, 0.4);
+  --bevel-gold: inset 0 2px 0 rgba(255, 250, 220, 0.75), inset 0 -2px 0 rgba(143, 68, 6, 0.45);
+
+  /* 바닥에 떨어지는 그림자 (블러는 작게 — 휴대폰 성능) */
+  --shadow-drop: 0 9px 8px -3px rgba(24, 10, 2, 0.5);        /* 버튼 */
+  --shadow-drop-down: 0 3px 3px -1px rgba(24, 10, 2, 0.5);   /* 눌린 버튼 */
+  --shadow-float: 0 10px 14px -6px rgba(24, 10, 2, 0.7);     /* 발굴판 위에 뜬 것 */
+  --shadow-modal: 0 26px 30px -14px rgba(24, 10, 2, 0.75);   /* 모달 */
+  --shadow-inset: inset 0 3px 0 rgba(58, 23, 4, 0.3);        /* 파낸 칸 */
+  --glow-lantern: 0 0 0 2px var(--lantern), 0 0 14px 2px rgba(255, 217, 138, 0.55);   /* hover: 등불빛 테 */
+  --glow-gold: 0 0 18px 4px rgba(255, 211, 94, 0.6);                                   /* 발견의 순간 */
+  --ring-focus: 0 0 0 3px var(--edge), 0 0 0 6px var(--crystal);                       /* 포커스: 수정빛 테 */
+
+  /* ======================================================================
+     4. 움직임 — ASMR 답게 차분하게. transform · opacity 만 움직인다
+     ====================================================================== */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-press: 0.12s;           /* 눌림 */
+  --dur-fast: 0.16s;            /* hover */
+  --dur-med: 0.32s;             /* 선택·게이지 */
+  --dur-slow: 0.6s;             /* 화면 전환 */
+  --lift: -2px;                 /* hover 때 떠오르는 높이 */
+
+  /* ======================================================================
+     5. 레이아웃
+     ====================================================================== */
+  --touch: 44px;                /* 최소 터치 대상 */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --tool-w: 68px;               /* 도구 칸 (방향별로 dig.css 에서 재정의) */
+  --tool-h: 68px;
+  --tool-gap: 6px;
+  --content-max: 1120px;
+
+  /* ======================================================================
+     6. 모달 표준 (2026-12-01) — 모든 모달·팝업이 따르는 한 가지 기준. 구현은 css/modal.css, 견본은 ui/mockups/styleguide.html
+     맨 위 규칙: 글자 크기 3 · 버튼 크기 1 · 알약(표찰) 스타일 1 · 간격 2 · 글자색 2.
+       글자   --modal-title  제목(제목 판 위, 타이틀 글꼴)
+              --modal-key    버튼·핵심 글자(타이틀 글꼴)
+              --modal-sub    보조 글자(본문 글꼴) — 설명, 알약·표찰, 각주(각주는 흐린 색)
+       버튼   한 창의 버튼은 모두 같은 높이(--m-btn)·같은 폭. 색만 다르다(주 = 주황 사암, 보조 = 연한 사암)
+       알약   높이 --tag-h · 글자 --modal-sub · 테 2px --edge (전 화면 공통: 모달의 .m-tag, 홈 카드의 표찰)
+       간격   덩어리 사이 --m-gap · 덩어리 안 --m-gap-in
+       글자색 --text(짙은 갈색) · --text-muted(흐린 갈색). 강조색은 주 버튼 하나뿐
+     ====================================================================== */
+  --modal-title: clamp(1.625rem, 1.5rem + 0.4vw, 1.875rem);   /* 26~30 */
+  --modal-key: clamp(1.125rem, 1.05rem + 0.25vw, 1.25rem);    /* 18~20 */
+  --modal-sub: clamp(0.875rem, 0.83rem + 0.15vw, 0.9375rem);  /* 14~15 */
+  --tag-h: 1.9em;               /* 알약·표찰 높이 (글자 크기 기준) */
+  --tag-bw: 2px;                /* 알약·표찰 테 굵기 */
+  --title-nudge: 0.7px;         /* 제목 판 글자의 기준선 보정 (한글. 라틴은 아래에서 0) */
+  --m-w-sm: 400px;              /* 작은 창: 확인 · 엽전 · 도구 구매 */
+  --m-w-md: 420px;              /* 보통 창: 결과 · 획득 · 실패 · 구매(clamp(380px, 30vw, 520px)) */
+  --m-w-lg: 620px;              /* 큰 창: 도움말(탭) */
+  --m-gap-in: 6px;              /* 덩어리 안 */
+  --m-gap: 22px;                /* 덩어리 사이 */
+  --m-plate-h: 52px;            /* 제목 판 높이 (패널 안쪽 맨 위) */
+  --m-close: 44px;              /* 닫기 버튼 터치 영역 (보이는 원은 32px) */
+  --m-btn: 54px;                /* 버튼 높이 (한 가지) */
+  --m-dim: rgba(28, 12, 4, 0.74);   /* 배경 어둡게 (블러 없음) */
+  --m-dur-in: 0.3s;             /* 등장 (퇴장은 엔진의 hidden 토글이라 즉시) */
+}
+
+:root[lang="en"] { --title-nudge: 0px; }
+
+/* 글자 크기는 정수 px 로 맞춘다(소수 px 이면 글자의 세로 위치가 화면 폭에 따라 1~2px 흔들린다) */
+@supports (width: round(1.5px, 1px)) {
+  :root {
+    --modal-title: round(clamp(1.625rem, 1.5rem + 0.4vw, 1.875rem), 1px);
+    --modal-key: round(clamp(1.125rem, 1.05rem + 0.25vw, 1.25rem), 1px);
+    --modal-sub: round(clamp(0.875rem, 0.83rem + 0.15vw, 0.9375rem), 1px);
+  }
+}
+
+/* 휴대폰 가로(낮은 화면): 한 단계 작게 */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root {
+    --modal-title: 1.375rem;    /* 22 */
+    --modal-key: 1.0625rem;     /* 17 */
+    --modal-sub: 0.8125rem;     /* 13 */
+    --m-plate-h: 42px;
+    --m-gap: 10px;
+    --m-btn: 46px;
+  }
+}
+
+/* 움직임 줄이기: 떠오름·눌림 이동을 없앤다 (색·빛 변화는 남는다) */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --lift: 0px;
+  }
+}

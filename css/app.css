@@ -1,0 +1,674 @@
+@charset "utf-8";
+/* ==========================================================================
+   앱 셸 · 리셋 · 공용 체계
+     1) 리셋·셸          2) 텍스트 스타일(.t-*)     3) 돌판(.slab) 과 버튼 체계
+     4) 아이콘           5) 별점                    6) 움직임 줄이기
+   색·크기·두께는 css/tokens.css 의 토큰을 쓴다.
+   규칙: 요소를 기울이지 않는다(회전 0). 돌판·버튼·꼬리표는 모두 수평·수직으로 반듯하게 놓는다.
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  background: var(--bg-dig);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  touch-action: manipulation;          /* 더블탭 확대 방지 */
+  overscroll-behavior: none;
+}
+
+body {
+  position: fixed;                      /* 페이지 스크롤·바운스 없음 */
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--bg-dig);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  word-break: keep-all;                 /* 한국어: 어절 단위 줄바꿈 */
+  overflow-wrap: anywhere;              /* 영어: 긴 낱말은 칸 안에서 접힌다 */
+  -webkit-user-select: none;            /* 텍스트 선택 방지 */
+  user-select: none;
+  -webkit-touch-callout: none;          /* 길게 누르기 메뉴 방지 */
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h1, h2, h3, p, dl, dd {
+  margin: 0;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;                 /* 이미지 길게 누르기·드래그 방지, 클릭은 버튼이 받는다 */
+}
+
+/* 아직 src 가 없거나 불러오지 못한 이미지는 깨진 아이콘 대신 빈 칸으로 */
+img:not([src]),
+img[src=""],
+img[data-broken] {
+  visibility: hidden;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+button:disabled,
+button[aria-disabled="true"] {
+  cursor: default;
+}
+
+:focus {
+  outline: none;
+}
+
+/* 키보드 포커스 = 수정빛 테 */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- 앱 셸 ---------- */
+.app {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* 화면은 모두 겹쳐 두고 body[data-screen] 으로 하나만 보인다.
+   display:none 이 아니라 visibility 로 숨기므로 #stage 는 홈 화면에서도 실제 크기를 가진다. */
+.screen {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-slow) var(--ease-soft), visibility 0s linear var(--dur-slow);
+}
+
+body[data-screen="home"] .screen-home,
+body[data-screen="dig"] .screen-dig {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity var(--dur-slow) var(--ease-soft), visibility 0s;
+}
+
+/* ==========================================================================
+   2) 텍스트 스타일 — 유틸 클래스(.t-*)와, 같은 값을 쓰는 컴포넌트 선택자를 한데 묶었다.
+      새 화면은 .t-* 를 붙이면 된다. (견본: ui/mockups/styleguide.html)
+      영어는 한국어보다 길다 → 제목류는 줄 수를 고르게 접고(text-wrap: balance), 낱말 안에서는 끊지 않는다.
+   ========================================================================== */
+
+/* 제목: 로고풍 돌 글자 — 밝은 사암 글자 + 짙은 윤곽 + 아래 두께 */
+.t-title,
+.t-modal-title,
+.t-card-title {
+  color: var(--c-paper-50);
+  font-family: var(--font-title);
+  font-weight: var(--fw-title);
+  letter-spacing: var(--ls-title);
+  line-height: var(--lh-tight);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.t-title {
+  font-size: var(--fs-3xl);
+  text-shadow: var(--ts-stone-lg);
+  padding-bottom: 6px;                   /* 아래 두께가 잘리지 않게 */
+}
+
+/* 모달 제목 */
+.t-modal-title {
+  font-size: var(--fs-2xl);
+  text-shadow: var(--ts-stone-lg);
+  padding: 2px 2px 7px;
+}
+
+/* 카드 제목 */
+.t-card-title {
+  font-size: var(--fs-lg);
+  line-height: var(--lh-snug);
+  text-shadow: var(--ts-stone);
+  padding-bottom: 4px;
+}
+
+/* 돌 글자 윤곽 묶음: 한 겹 윤곽(글자 뒤에 그려 글자 면을 먹지 않는다) + 아래 두께 */
+.t-title,
+.t-modal-title {
+  -webkit-text-stroke: var(--stroke-lg) var(--edge);
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+
+.t-card-title,
+.hud__name,
+.kit-empty,
+.tool-hint__name {
+  -webkit-text-stroke: var(--stroke) var(--edge);
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+  text-shadow: var(--ts-stone);
+}
+
+.btn--primary,
+.btn--danger,
+.nav-btn__label,
+.meter__label,
+.meter__pct {
+  -webkit-text-stroke: var(--stroke-sm) var(--edge);
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+  text-shadow: var(--ts-stone-sm);
+}
+
+/* 주황 돌 글자 (로고의 "Game"): 강조·발견의 순간 */
+.t-gold {
+  color: var(--c-gold-300);
+}
+
+/* 본문 (사암판 위) */
+.t-body {
+  color: var(--text-soft);
+  font-family: var(--font-body);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-body);
+  letter-spacing: var(--ls-body);
+  line-height: var(--lh-body);
+}
+
+/* 설명 (작은 글자) */
+.t-caption {
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-body);
+  line-height: 1.5;
+}
+
+/* 어두운 면 위에서는 밝은 글자로 */
+.t-on-dark.t-body { color: var(--on-dark); }
+.t-on-dark.t-caption { color: var(--on-dark-soft); }
+
+/* 숫자·퍼센트 (HUD·결과): 자릿수가 바뀌어도 폭이 흔들리지 않는다 */
+.t-num,
+.meter__pct,
+#zoom-level,
+[data-slot="count"] {
+  font-family: var(--font-title);
+  font-weight: var(--fw-title);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.t-num {
+  font-size: var(--fs-xl);
+  line-height: var(--lh-tight);
+}
+
+/* 배지·라벨: 작은 사암 이름표 */
+.t-label {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 2px 10px 3px;
+  border: 2px solid var(--edge);
+  border-radius: var(--r-sm);
+  background: var(--stone);
+  box-shadow: inset 0 2px 0 rgba(255, 250, 235, 0.6);
+  color: var(--c-ink-900);
+  font-family: var(--font-title);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-title);
+  letter-spacing: var(--ls-label);
+  line-height: var(--lh-snug);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.t-label--gold { background: linear-gradient(176deg, var(--c-gold-300), var(--c-gold-500)); }
+.t-label--crystal { background: linear-gradient(176deg, var(--crystal-hi), var(--crystal)); }
+
+/* 버튼 글자 */
+.t-btn,
+.btn,
+.hud-exit,
+.finish-btn,
+.pry-btn__body {
+  font-family: var(--font-title);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-title);
+  letter-spacing: var(--ls-title);
+  line-height: var(--lh-tight);
+}
+
+/* ==========================================================================
+   3) 돌판과 버튼 체계
+   .slab = 깎은 돌판 한 장: 금 간 면 + 짙은 윤곽 + 아래 두께 + 바닥 그림자.
+   면의 재료는 변수로 바꾼다(--face-*, --side, --bevel). 눌리면 두께(--d)가 줄며 그만큼 내려앉는다.
+     .slab--stone 밝은 사암(기본)   .slab--rock 갈색 바위   .slab--gold 주황 돌
+     .slab--clay 구운 토기(위험)    .slab--iron 쇠(잠김)
+   상태: hover(마우스만: 살짝 뜨고 등불빛 테) · :active(눌림: 두께가 줄어든다) · [aria-pressed=true](선택)
+         · :disabled / [aria-disabled=true] / .is-locked(잠김) · :focus-visible(수정빛 테)
+   버튼 종류: .btn--primary 주 · .btn--secondary(.btn--ghost) 보조 · .btn--danger 위험·재시도
+              · .btn--gold 발견 · .icon-btn 아이콘 · 잠김
+   ========================================================================== */
+.slab,
+.btn,
+.icon-btn,
+.hud-exit,
+.nav-btn__face,
+.tool-btn {
+  --face-hi: var(--stone-hi);
+  --face: var(--stone);
+  --face-lo: var(--stone-lo);
+  --side: var(--stone-side);
+  --bevel: var(--bevel-stone);
+  --d: var(--depth);
+  --glow: 0 0 0 0 transparent;
+  position: relative;
+  border: var(--edge-w) solid var(--edge);
+  border-radius: var(--r-md);
+  background:
+    url("../assets/ui/stone.svg") var(--crack-pos, 30% 40%) / var(--crack-size, 220px),
+    linear-gradient(176deg, var(--face-hi) 0%, var(--face) 48%, var(--face-lo) 100%);
+  box-shadow:
+    var(--bevel),
+    0 var(--d) 0 var(--side),
+    0 calc(var(--d) + var(--edge-w)) 0 var(--edge),
+    0 calc(var(--d) + 6px) 7px -2px rgba(24, 10, 2, 0.5),
+    var(--glow);
+  transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-press) var(--ease-out), filter var(--dur-fast);
+}
+
+.slab--rock,
+.btn--primary {
+  --face-hi: var(--rock-hi);
+  --face: var(--rock);
+  --face-lo: var(--rock-lo);
+  --side: var(--rock-side);
+  --bevel: var(--bevel-rock);
+}
+
+.slab--gold,
+.btn--gold {
+  --face-hi: var(--c-gold-200);
+  --face: var(--c-gold-400);
+  --face-lo: var(--c-gold-500);
+  --side: var(--c-gold-700);
+  --bevel: var(--bevel-gold);
+}
+
+.slab--clay,
+.btn--danger {
+  --face-hi: var(--c-clay-400);
+  --face: var(--c-clay-500);
+  --face-lo: #b64a20;
+  --side: var(--c-clay-700);
+  --bevel: inset 0 2px 0 rgba(255, 225, 200, 0.55), inset 0 -2px 0 rgba(126, 44, 14, 0.45);
+}
+
+.slab--iron,
+.btn:disabled,
+.btn[aria-disabled="true"],
+.btn.is-locked,
+.icon-btn:disabled,
+.icon-btn[aria-disabled="true"],
+.nav-btn:disabled .nav-btn__face,
+.nav-btn[aria-disabled="true"] .nav-btn__face {
+  --face-hi: var(--m-iron-hi);
+  --face: var(--m-iron);
+  --face-lo: var(--m-iron-lo);
+  --side: #3e464b;
+  --bevel: inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(30, 36, 40, 0.4);
+}
+
+/* --- 상태: hover (마우스 기기만 — 터치에서는 눌린 뒤 남지 않는다) --- */
+@media (hover: hover) {
+  .btn:not(:disabled):not([aria-disabled="true"]):not(.is-locked):hover,
+  .icon-btn:not(:disabled):not([aria-disabled="true"]):hover,
+  .hud-exit:hover,
+  .nav-btn:not(:disabled):not([aria-disabled="true"]):hover .nav-btn__face,
+  .tool-btn:not(:disabled):hover {
+    --glow: var(--glow-lantern);
+    transform: translateY(var(--lift));
+    filter: brightness(1.05);
+  }
+}
+
+/* --- 상태: 눌림 (두께가 줄고 그만큼 내려앉는다) --- */
+.btn:not(:disabled):not([aria-disabled="true"]):not(.is-locked):active,
+.icon-btn:not(:disabled):not([aria-disabled="true"]):active,
+.hud-exit:active,
+.nav-btn:not(:disabled):not([aria-disabled="true"]):active .nav-btn__face,
+.tool-btn:not(:disabled):active {
+  --d: var(--depth-down);
+  --glow: 0 0 0 0 transparent;
+  transform: translateY(calc(var(--depth) - var(--depth-down)));
+  filter: brightness(0.96);
+}
+
+/* --- 상태: 키보드 포커스 --- */
+.btn:focus-visible,
+.icon-btn:focus-visible,
+.hud-exit:focus-visible,
+.nav-btn:focus-visible .nav-btn__face,
+.tool-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.nav-btn:focus-visible {
+  outline: none;
+}
+
+/* ---------- 글자 버튼 ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  min-height: 48px;
+  margin-bottom: calc(var(--depth) + var(--edge-w));      /* 두께 자리 */
+  padding: 5px var(--sp-4) 6px;
+  text-align: center;                    /* 영어처럼 길면 두 줄로 접힌다 */
+  text-wrap: balance;
+}
+
+.btn > span {
+  min-width: 0;
+}
+
+.btn .icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* 주 버튼: 갈색 바위 + 주황 돌 글자 (로고의 "Game") */
+.btn--primary {
+  color: var(--c-gold-200);
+}
+
+/* 보조 버튼: 밝은 사암판 + 새긴 글자 */
+.btn--secondary,
+.btn--ghost {
+  color: var(--c-ink-900);
+  text-shadow: var(--ts-carved);
+}
+
+/* 위험·재시도: 구운 토기 + 밝은 돌 글자 */
+.btn--danger {
+  color: var(--c-paper-50);
+}
+
+/* 발견: 주황 돌 + 새긴 글자 */
+.btn--gold {
+  color: var(--c-ink-900);
+  text-shadow: 0 1px 0 rgba(255, 244, 220, 0.7);
+}
+
+/* 잠김: 쇠판, 글자는 가라앉는다 */
+.btn:disabled,
+.btn[aria-disabled="true"],
+.btn.is-locked {
+  color: #2e3539;
+  -webkit-text-stroke: 0;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* ---------- 아이콘 버튼 (44px 터치 대상, 작은 사암 칸) ---------- */
+.icon-btn {
+  --crack-size: 150px;
+  --depth: 3px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--touch);
+  height: calc(var(--touch) - 6px);
+  margin-bottom: 6px;
+  border-radius: var(--r-sm);
+  color: var(--c-ink-900);
+}
+
+.icon-btn .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.icon-btn:disabled .icon,
+.icon-btn[aria-disabled="true"] .icon {
+  opacity: 0.55;
+}
+
+/* 사암판 안의 닫기 같은 조용한 아이콘 버튼: 판 없이 눌린 자국만 */
+.icon-btn--ink {
+  height: var(--touch);
+  margin: 0;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--text-soft);
+}
+
+.icon-btn.icon-btn--ink:not(:disabled):active {
+  background: rgba(58, 23, 4, 0.18);
+  box-shadow: none;
+  transform: none;
+}
+
+@media (hover: hover) {
+  .icon-btn.icon-btn--ink:not(:disabled):hover {
+    background: rgba(58, 23, 4, 0.1);
+    box-shadow: none;
+    transform: none;
+    color: var(--text);
+  }
+}
+
+/* ==========================================================================
+   4) 아이콘 (assets/ui/*.svg 를 마스크로 써서 currentColor 로 칠한다)
+   ========================================================================== */
+.icon {
+  display: inline-block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  background-color: currentColor;
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+}
+
+.icon-back      { -webkit-mask-image: url("../assets/ui/icon-back.svg");      mask-image: url("../assets/ui/icon-back.svg"); }
+.icon-sound-on  { -webkit-mask-image: url("../assets/ui/icon-sound-on.svg");  mask-image: url("../assets/ui/icon-sound-on.svg"); }
+.icon-sound-off { -webkit-mask-image: url("../assets/ui/icon-sound-off.svg"); mask-image: url("../assets/ui/icon-sound-off.svg"); }
+.icon-restart   { -webkit-mask-image: url("../assets/ui/icon-restart.svg");   mask-image: url("../assets/ui/icon-restart.svg"); }
+.icon-check     { -webkit-mask-image: url("../assets/ui/icon-check.svg");     mask-image: url("../assets/ui/icon-check.svg"); }
+.icon-star      { -webkit-mask-image: url("../assets/ui/icon-star.svg");      mask-image: url("../assets/ui/icon-star.svg"); }
+.icon-lock      { -webkit-mask-image: url("../assets/ui/icon-lock.svg");      mask-image: url("../assets/ui/icon-lock.svg"); }
+.icon-museum    { -webkit-mask-image: url("../assets/ui/icon-museum.svg");    mask-image: url("../assets/ui/icon-museum.svg"); }
+.icon-shop      { -webkit-mask-image: url("../assets/ui/icon-shop.svg");      mask-image: url("../assets/ui/icon-shop.svg"); }
+.icon-settings  { -webkit-mask-image: url("../assets/ui/icon-settings.svg");  mask-image: url("../assets/ui/icon-settings.svg"); }
+.icon-clock     { -webkit-mask-image: url("../assets/ui/icon-clock.svg");     mask-image: url("../assets/ui/icon-clock.svg"); }
+.icon-shield    { -webkit-mask-image: url("../assets/ui/icon-shield.svg");    mask-image: url("../assets/ui/icon-shield.svg"); }
+.icon-pick      { -webkit-mask-image: url("../assets/ui/icon-pick.svg");      mask-image: url("../assets/ui/icon-pick.svg"); }
+.icon-exit      { -webkit-mask-image: url("../assets/ui/icon-exit.svg");      mask-image: url("../assets/ui/icon-exit.svg"); }
+.icon-help      { -webkit-mask-image: url("../assets/ui/icon-help.svg");      mask-image: url("../assets/ui/icon-help.svg"); }
+.icon-close     { -webkit-mask-image: url("../assets/ui/icon-close.svg");     mask-image: url("../assets/ui/icon-close.svg"); }
+.icon-chevron   { -webkit-mask-image: url("../assets/ui/icon-chevron.svg");   mask-image: url("../assets/ui/icon-chevron.svg"); }
+.icon-plus      { -webkit-mask-image: url("../assets/ui/icon-plus.svg");      mask-image: url("../assets/ui/icon-plus.svg"); }
+.icon-minus     { -webkit-mask-image: url("../assets/ui/icon-minus.svg");     mask-image: url("../assets/ui/icon-minus.svg"); }
+.icon-tap       { -webkit-mask-image: url("../assets/ui/icon-tap.svg");       mask-image: url("../assets/ui/icon-tap.svg"); }
+.icon-drag      { -webkit-mask-image: url("../assets/ui/icon-drag.svg");      mask-image: url("../assets/ui/icon-drag.svg"); }
+.icon-hold      { -webkit-mask-image: url("../assets/ui/icon-hold.svg");      mask-image: url("../assets/ui/icon-hold.svg"); }
+.icon-pinch     { -webkit-mask-image: url("../assets/ui/icon-pinch.svg");     mask-image: url("../assets/ui/icon-pinch.svg"); }
+.icon-globe     { -webkit-mask-image: url("../assets/ui/icon-globe.svg");     mask-image: url("../assets/ui/icon-globe.svg"); }
+
+/* ==========================================================================
+   5) 별점 — .stars 안의 <i> 3개. 조상의 data-stars="0..3" 에 따라 채워진다
+   ========================================================================== */
+.stars {
+  display: inline-flex;
+  gap: 2px;
+  line-height: 0;
+}
+
+.stars i {
+  width: 15px;
+  height: 15px;
+  background-color: var(--star-off);
+  -webkit-mask: url("../assets/ui/icon-star.svg") center / contain no-repeat;
+  mask: url("../assets/ui/icon-star.svg") center / contain no-repeat;
+}
+
+[data-stars="1"] .stars i:nth-child(-n + 1),
+[data-stars="2"] .stars i:nth-child(-n + 2),
+[data-stars="3"] .stars i:nth-child(-n + 3) {
+  background-color: var(--star-on);
+}
+
+/* ==========================================================================
+   5-1) 엽전 판 (.coin-plate) — 홈의 잔액 · 결과 창의 받은 엽전 · 구매 창의 엽전 가격이 같은 모양을 쓴다
+   어두운 홈이 파인 알약 판. 왼쪽 끝에 엽전 그림이 판보다 살짝 크게 걸치고, 오른쪽에 숫자(판의 정가운데 높이).
+   크기는 --cp-h 하나로 정한다. 자릿수가 늘면 판이 늘어난다.
+   ========================================================================== */
+.coin-plate {
+  --cp-h: 40px;
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-items: center;
+  justify-content: start;
+  gap: 0.35em;
+  box-sizing: border-box;
+  height: var(--cp-h);
+  min-width: calc(var(--cp-h) * 2.1);
+  margin: 0 0 0 calc(var(--cp-h) * 0.22);
+  padding: 0 calc(var(--cp-h) * 0.42) 0 calc(var(--cp-h) * 0.98);
+  border: 2.5px solid var(--edge);
+  border-radius: var(--cp-h);
+  background: linear-gradient(180deg, var(--c-wood-900) 0%, var(--c-wood-700) 100%);
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.35), 0 2px 0 rgba(255, 215, 160, 0.35);
+  color: var(--c-gold-200);
+  font-family: var(--font-title);
+  font-size: calc(var(--cp-h) * 0.5);
+  font-weight: var(--fw-title);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.coin-plate__icon {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--cp-h) * -0.24);
+  width: calc(var(--cp-h) * 1.2);
+  height: auto;
+  transform: translateY(-52%);
+}
+
+.coin-plate__num {
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-items: baseline;
+  gap: 0.45em;
+  transform: translateY(var(--tag-nudge, 0px));
+}
+
+.coin-plate__num:empty::before { content: "0"; }
+
+/* 구매 창: "300" 옆의 작은 "보유 100" */
+.coin-plate__have {
+  color: var(--on-dark-muted);
+  font-family: var(--font-body);
+  font-size: 0.72em;
+  font-weight: var(--fw-strong);
+}
+
+.coin-plate--sm { --cp-h: 30px; border-width: 2px; }
+
+button.coin-plate { transition: transform var(--dur-press) var(--ease-out), filter var(--dur-fast); }
+@media (hover: hover) { button.coin-plate:hover { filter: brightness(1.15); } }
+button.coin-plate:active { transform: translateY(2px); filter: brightness(0.92); }
+
+/* ==========================================================================
+   6) 움직임 줄이기: 이동·연출은 끄고 색·빛 변화만 남긴다
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  .btn:active,
+  .icon-btn:active,
+  .hud-exit:active,
+  .nav-btn:active .nav-btn__face,
+  .tool-btn:active,
+  .kit-card:active .kit-card__box,
+  .kit-card:hover .kit-card__box {
+    transform: none !important;
+  }
+}
+
+/* 터치 대상 보정: 돌 버튼은 두께 자리 때문에 보이는 면이 38px 높이다 → 누를 수 있는 영역을 44px 이상으로 넓힌다 */
+.icon-btn:not(.icon-btn--ink)::after,
+.hud-exit::after {
+  content: "";
+  position: absolute;
+  inset: -4px -2px -10px;
+}
