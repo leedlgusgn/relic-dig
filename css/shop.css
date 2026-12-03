@@ -419,3 +419,10 @@
   color: #3a3a3a;
   -webkit-text-stroke: 0;
 }
+
+/* 상점 가격 알약: 마우스를 올리면 살짝 밝아지고, 누르면 살짝 어두워진다 (사용자 지시 2026-12-03). '보유'는 제외 */
+#modal-shop .shop-grid .kit-card .kit-card__price:not([data-price-kind="owned"]) { transition: filter 0.12s ease; }
+@media (hover: hover) {
+  #modal-shop .shop-grid .kit-card:hover .kit-card__price:not([data-price-kind="owned"]) { filter: brightness(1.16) saturate(1.06); }
+}
+#modal-shop .shop-grid .kit-card:active .kit-card__price:not([data-price-kind="owned"]) { filter: brightness(0.92); }

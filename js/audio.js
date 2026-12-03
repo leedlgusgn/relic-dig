@@ -1486,20 +1486,24 @@ const AIR_SURF = {
   paint: { fk: 1.15, refl: 0.6, rf: 1.9 }, sandstone: { fk: 0.95, refl: 0.3 }, stone: { fk: 1.12, refl: 0.8, rf: 1.4 }, rust: { fk: 1.05, refl: 0.45, rf: 1.15 },
   metal: { fk: 1.2, refl: 0.9, ring: 2.6, rf: 1.25 }, gravel: { fk: 1.0, refl: 0.4, rf: 0.9 },
 };
-// 2026-12-03 저녁 (사용자: "블로워 바람소리가 너무 획일화 … 조금 더 쉬익 하는 부드러운 바람소리였으면"):
-//   · 음색: 좁은 관 공명(Q 7~12 의 휘파람 기운)과 6.5 kHz 까지 열린 흰 잡음 층을 없애고, 넓고 완만한 대역(Q 0.3~0.4) 두 겹 + 낮은 숨 몸통으로 바꿨다.
-//     바람 전체가 5 kHz 안팎의 완만한 로우패스 두 단(airSoft)을 지나 6 kHz 위가 눌린다. 천천히 올라와(45~110 ms) 길게 빠진다(꼬리 = 길이의 0.5~0.9배).
-//   · 벌브를 쥐는 '푹'·놓는 '후웁'·'톡'은 예전의 1/3 이하로 아주 작게만.
-//   · 변형 6종(AIR_VAR)을 직전 것을 피해 고르고, 그 안에서도 길이·세기·중심·올라오는 속도·꼬리를 매번 흔든다. 쥐는 세기(s)와 벌브가 찬 정도(fill)에 연동.
-// 변형: [길이, 중심 배수, 올라오는 시간(초), 꼬리 배수, 세기, 어두운(분홍) 비중 0..1, 물결(두 번 부풀기) 0/1]
-const AIR_VAR = [
-  [1.0, 1.0, 0.06, 1.0, 1.0, 0.5, 0],     // 보통 '쉬익'
-  [1.45, 0.85, 0.1, 1.3, 0.9, 0.65, 0],   // 길고 느긋하게 '쉬이익—'
-  [0.65, 1.12, 0.045, 0.85, 0.8, 0.4, 0], // 짧고 가볍게 '쉭'
-  [1.15, 0.7, 0.085, 1.3, 0.95, 0.9, 0],  // 낮고 숨결처럼 '후우'
-  [1.3, 0.95, 0.07, 1.1, 0.85, 0.55, 1],  // 손힘이 한 번 흔들려 두 번 부푼다 '쉬-쉬익'
-  [0.9, 1.25, 0.055, 1.2, 0.72, 0.3, 0],  // 가늘고 밝게 '스읏' (그래도 6 kHz 위는 눌린다)
-];
+// 2026-12-03 저녁 (사용자: "블로워 바람소리가 너무 획일화 … 조금 더 쉬익 하는 부드러운 바람소리였으면")
+//   → 좁은 휘파람 공명·열린 흰 잡음을 없애고 바람 전체를 완만한 로우패스 두 단(airSoft)에 통과, 벌브 '푹'은 아주 작게.
+// 2026-12-03 밤 (사용자, 변형 6종을 듣고: "블로워 소리가 기본적으로 다 같잖아"):
+//   한 발생 구조의 파라미터만 흔든 것은 귀에 같은 소리였다 → **뼈대(생성 방식)가 서로 다른 여섯 가지**로 다시 만들었다.
+//     hook   짧고 마른 '훅'        — 8~14 ms 에 솟아 0.15~0.25초에 끝나는 한 덩어리, 중심이 빠르게 내려간다
+//     push   길게 미는 '쉬이익'    — 0.8~1.2초, 천천히 부풀어 버티다 빠지고 중심이 위 → 아래로 흐른다 (지수 감쇠가 아니라 버티는 엔벨로프)
+//     double 끊어 부는 '훅-훅'     — 0.12~0.17초 간격의 두세 덩어리, 뒤로 갈수록 작고 음색이 다르다
+//     leak   약하게 새는 '스으'    — 아주 작고 1.4 kHz 아래만, 느리게 올라와 떨리며 샌다
+//     nozzle 관이 우는 바람        — 중간 길이 바람 끝에 노즐 관 공명(1.3~1.9 kHz 의 좁은 대역 + 3배음)이 살짝 올라왔다 사라진다
+//     weak   덜 찬 벌브의 힘없는 바람 — 낮고 어둡게, 중간에 몇 번 꺼지는 '푸스스'
+//   무작위로만 고르지 않는다 (airChoose): 직전 쥐기와의 간격·연속 쥐기 횟수·쥐는 세기로 갈린다.
+//     한참 쉬었다 한 번 = hook · 누르고 있으면(0.42초 박자가 이어짐) push 가 주가 되고 사이사이 double/nozzle/leak · 빠른 연타(0.36초 안) = weak → leak (점점 힘이 빠짐)
+//     · 살살 쥐면 leak. 엔진이 넘기는 값만으로는 '누르고 있는 시간'을 미리 알 수 없어 첫 번은 늘 hook 이다(제안: hold·press 인자).
+//   맞는 면 (airSurface): 파인 구멍(depth)은 낮은 통 공명이 붙고 어두워진다 · 평평하고 단단한 면은 좌우로 넓게 퍼지는 되튐 · 고인 물(pool)은 물결이 밀리는 소리.
+const AIR_KINDS = ['hook', 'push', 'double', 'leak', 'nozzle', 'weak'];
+const AIR_KIND_LEVEL = { hook: 1.0, push: 0.5, double: 0.85, leak: 0.35, nozzle: 0.6, weak: 0.5 };
+// 날리는 가루는 바람의 뼈대를 따라간다: 새는 바람·힘없는 바람은 거의 못 날리고, 길게 미는 바람은 구름이 길다
+const AIR_KIND_DUST = { hook: 1.0, push: 1.15, double: 0.75, leak: 0.12, nozzle: 0.7, weak: 0.3 };
 const airSoftMap = new WeakMap();
 /** 바람 전용 부드러운 버스: dest 앞에 완만한 로우패스 두 단 (6 kHz 위 −10 dB 안팎) */
 function airSoft(dest) {
@@ -1507,36 +1511,134 @@ function airSoft(dest) {
   if (!n) { n = biquad('lowpass', 5200, 0.5); const m = biquad('lowpass', 7000, 0.5); n.connect(m); m.connect(dest); airSoftMap.set(dest, n); }
   return n;
 }
-function airSqueeze(t, s, fill, dest0, mat) {
-  const SU = AIR_SURF[mat] || AIR_SURF.plaster, V = AIR_VAR[airVariant('squeeze', AIR_VAR.length)];
-  const dest = airSoft(dest0);
-  const K = s * (0.55 + 0.45 * fill) * AIR_LEVEL * LEVEL.loop * TRIM.air * V[4] * 0.8 * rand(0.85, 1.05);   // 0.8: 꼬리가 길어진 만큼 줄여 예전 음량(p95)을 넘지 않게
-  const len = (0.15 + 0.17 * s) * (0.6 + 0.4 * fill) * V[0] * rand(0.88, 1.14);  // 분사 길이: 세게·가득 찼을수록 길다 (0.07~0.5초)
-  const fc = expRange(1700, 2500) * (0.85 + 0.25 * s) * SU.fk * V[1];            // 세게 쥘수록 밝고, 닿는 면에 따라 밝기가 다르다
-  const dark = clamp01(V[5] + (SU.fk < 0.9 ? 0.25 : 0) + rand(-0.12, 0.12));     // 무른 면은 바람을 먹어 더 어둡다
-  const rise = V[2] * (1.25 - 0.45 * s) * rand(0.85, 1.2), tau = len * rand(0.42, 0.58) * V[3];
-  if (SU.refl > 0) {                                                             // 단단한 면에 되튀는 밝은 기운 (물성 반응 — 유지하되 넓고 무르게)
-    noiseHit({ t: t + 0.04, f: Math.min(5600, fc * (SU.rf || 1.5)), f2: fc * (SU.rf || 1.5) * 0.87, sweep: len, q: 1.3, peak: 0.6 * K * SU.refl, a: rise * 0.8, tau: tau * 0.6, dest });
-    if (SU.ring) noiseHit({ t: t + 0.04, f: rand(2300, 2700), q: 9, peak: 0.3 * K * SU.ring, a: 0.03, tau: len * 0.6, dest });
+/** 버티는 바람 한 줄기. o: {t, pink, type, f, f2, q, peak, env: [[초, 세기 0..1], …], pan, dest} — 엔벨로프를 점으로 준다(지수 감쇠가 아니다) */
+function airStream(o) {
+  if (voices >= MAX_VOICES || !(o.peak > 0)) return;
+  const buf = o.pink ? B.pink : B.white, end = o.env[o.env.length - 1][0];
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+  const flt = biquad(o.type || 'bandpass', o.f, o.q != null ? o.q : 0.5);
+  if (o.f2) { flt.frequency.setValueAtTime(hz(o.f), o.t); flt.frequency.exponentialRampToValueAtTime(hz(o.f2), o.t + end); }
+  const g = ctx.createGain(); g.gain.setValueAtTime(0, o.t);
+  for (const e of o.env) g.gain.linearRampToValueAtTime(Math.max(0, e[1]) * o.peak, o.t + e[0]);
+  chain(src, flt, g);
+  launch(src, g, o, o.t, o.t + end + 0.03, Math.random() * (buf.duration - 0.05));
+}
+/** 올라왔다(rise) 굽은 곡선으로 빠지는 엔벨로프 점들. curve 가 클수록 빨리 꺼진다 */
+function airEnv(rise, len, curve) {
+  const e = [[rise, 1]];
+  for (let i = 1; i <= 6; i++) { const x = i / 6; e.push([rise + (len - rise) * x, Math.pow(1 - x, curve)]); }
+  return e;
+}
+/** 쥐기 사이의 간격·연속 횟수·세기로 뼈대를 고른다 (무작위가 아니다) */
+function airChoose(gap, s) {
+  const A = airState;
+  if (gap < 0.36) { A.hold = 0; A.taps = (A.taps || 0) + 1; return A.taps % 3 === 0 ? 'leak' : 'weak'; }                 // 빠른 연타: 벌브가 찰 틈이 없다
+  if (gap < 0.52) {                                                                                                     // 누르고 있다 (엔진의 0.42초 박자)
+    A.taps = 0; A.hold = (A.hold || 0) + 1;
+    if (A.hold % 2 === 1) return 'push';
+    A.fillIn = ((A.fillIn || 0) + 1) % 3; return ['double', 'nozzle', 'leak'][A.fillIn];
   }
-  // ① 쥠: 고무 몸통 — 아주 작게만
-  const fb = rand(170, 330);
-  noiseHit({ t, pink: true, f: fb, q: 1.0, peak: 0.22 * K, a: 0.018, tau: rand(0.016, 0.026), dest });
-  noiseHit({ t: t + 0.004, pink: true, type: 'lowpass', f: fb * 0.6, q: 0.7, peak: 0.14 * K, a: 0.02, tau: 0.03, dest });
-  // ② 분사 '쉬익': 넓고 완만한 두 겹(밝은 겹·어두운 겹) + 낮은 숨 몸통. 좁은 공명은 쓰지 않는다
-  const t1 = t + rand(0.015, 0.03);
-  const swell = (tt, k, ln, ta) => {
-    noiseHit({ t: tt, f: fc, f2: fc * rand(0.6, 0.75), sweep: ln, q: rand(0.3, 0.4), peak: 1.15 * K * k * (1 - 0.6 * dark), a: rise, tau: ta, dest });
-    noiseHit({ t: tt, pink: true, f: fc * rand(0.5, 0.62), f2: fc * 0.4, sweep: ln, q: rand(0.3, 0.4), peak: 2.6 * K * k * (0.35 + 0.65 * dark), a: rise * 1.15, tau: ta * 1.15, dest });
-    noiseHit({ t: tt, pink: true, type: 'lowpass', f: rand(600, 850), q: 0.6, peak: 0.5 * K * k, a: rise * 1.2, tau: ta * 0.8, dest });
-    noiseHit({ t: tt + rise * 0.5, type: 'lowpass', f: rand(3800, 4600), q: 0.5, peak: 0.16 * K * k, a: rise * 1.5, tau: ta * 1.3, dest });   // 길게 남는 공기 꼬리
-  };
-  if (V[6]) { const d = len * rand(0.32, 0.45); swell(t1, 0.7, d, tau * 0.45); swell(t1 + d, 0.9, len - d * 0.5, tau); }
-  else swell(t1, 1, len, tau);
-  // ③ 놓음: 빨아들이는 '후웁' — 아주 작게만 (느리게 올라가 스르르 닫힌다)
-  const t2 = t1 + len * rand(0.95, 1.2) + tau * 0.4, up = (0.08 + 0.05 * s) * (0.7 + 0.3 * fill), fi = rand(480, 800);
-  noiseHit({ t: t2, pink: true, f: fi, f2: fi * rand(1.2, 1.4), sweep: up, q: 0.7, peak: 0.4 * K, a: up, tau: rand(0.03, 0.045), dest });
-  if (Math.random() < 0.5) noiseHit({ t: t2 + up + rand(0.006, 0.014), pink: true, type: 'lowpass', f: rand(180, 260), q: 0.7, peak: 0.07 * K, a: 0.01, tau: 0.018, dest });
+  A.taps = 0; A.hold = 0;
+  if (s < 0.5) return 'leak';                                                                                           // 살살
+  if (gap > 2.5) return 'hook';                                                                                         // 한참 쉬었다 한 번
+  A.fresh = ((A.fresh || 0) + 1) % 4; return ['hook', 'double', 'hook', 'nozzle'][A.fresh];
+}
+/** 맞는 면에 따라 바람에 붙는 것. d = 깊이 0..1, pool = 고인 물 0..1 */
+function airSurface(t, K, len, fc, SU, d, pool, mat, dest) {
+  if (d > 0.2) {                                   // 파인 구멍: 병 주둥이를 부는 것 같은 낮은 통 공명
+    const f = (560 - 300 * d) * rand(0.92, 1.08), L = Math.max(0.16, len);
+    airStream({ t: t + 0.015, pink: true, f, f2: f * 0.94, q: 5 + 4 * d, peak: 2.2 * K * d, env: airEnv(0.04, L * 1.15, 1.6), dest });
+    airStream({ t: t + 0.02, pink: true, type: 'lowpass', f: 380, q: 0.7, peak: 0.9 * K * d, env: airEnv(0.05, L, 2), dest });
+  } else if (SU.refl > 0.25) {                     // 평평하고 단단한 면: 좌우로 넓게 퍼지는 되튐
+    const fr = Math.min(4800, fc * (SU.rf || 1.5)), L = clamp(len * 0.6, 0.1, 0.4);
+    airStream({ t: t + rand(0.02, 0.03), f: fr, f2: fr * 0.8, q: 0.7, peak: 0.32 * K * SU.refl, env: airEnv(0.03, L, 2), pan: -0.75, dest });
+    airStream({ t: t + rand(0.035, 0.05), f: fr * rand(0.82, 0.92), f2: fr * 0.7, q: 0.7, peak: 0.28 * K * SU.refl, env: airEnv(0.035, L * 1.15, 2), pan: 0.75, dest });
+  } else if (SU.refl > 0) noiseHit({ t: t + 0.04, f: Math.min(5200, fc * 1.5), q: 1.2, peak: 0.4 * K * SU.refl, a: 0.04, tau: len * 0.3, dest });
+  if (SU.ring && d <= 0.2) noiseHit({ t: t + 0.04, f: rand(2300, 2700), q: 9, peak: 0.3 * K * SU.ring, a: 0.03, tau: Math.min(0.25, len * 0.6), dest });
+  if (pool > 0.15) {                               // 고인 물: 바람에 물결이 밀리고 잔 방울이 튄다
+    airStream({ t: t + 0.03, f: rand(2600, 3400), f2: 1800, q: 1.0, peak: 0.7 * K * pool, env: airEnv(0.05, Math.max(0.2, len), 1.5), dest });
+    const n = 2 + Math.floor(3 * pool + Math.random() * 2);
+    for (let i = 0; i < n; i++) { const f = expRange(520, 1300); noiseHit({ t: t + rand(0.04, 0.1 + len), f, f2: f * rand(1.3, 1.7), sweep: 0.03, q: 7, peak: 1.1 * K * pool * rand(0.5, 1), a: 0.002, tau: rand(0.012, 0.022), dest }); }
+  }
+}
+/** 벌브를 한 번 쥐었다 놓는 소리. s = 쥐는 세기, fill = 벌브가 찬 정도, o = {kind(뼈대 지정), gap(직전 쥐기와의 간격), depth, pool}. 분사 길이(초)를 돌려준다 */
+function airSqueeze(t, s, fill, dest0, mat, o) {
+  o = o || {};
+  const SU = AIR_SURF[mat] || AIR_SURF.plaster, d = clamp01(num(o.depth, 0)), pool = clamp01(num(o.pool, 0));
+  const kind = AIR_KIND_LEVEL[o.kind] ? o.kind : airChoose(num(o.gap, 9), s);
+  airState.kind = kind;
+  const dest = airSoft(dest0);
+  const K = s * (0.55 + 0.45 * fill) * AIR_LEVEL * LEVEL.loop * TRIM.air * AIR_KIND_LEVEL[kind] * rand(0.9, 1.05);
+  const fk = Math.pow(SU.fk, 1.8) * (1 - 0.3 * d) * (0.9 + 0.2 * s), soft = SU.fk < 0.9;   // 1.8 제곱: 면에 따른 밝기 차이를 벌린다(점토 0.46배 ~ 금속 1.39배)      // 닿는 면·깊이·세기에 따른 밝기
+  const t1 = t + rand(0.012, 0.022);
+  let len = 0.2, fc = 1800 * fk;
+  const thud = (k) => { const fb = rand(170, 330); noiseHit({ t, pink: true, f: fb, q: 1.0, peak: 0.22 * K * k, a: 0.018, tau: rand(0.016, 0.026), dest }); };
+  switch (kind) {
+    case 'hook': {                                 // 짧고 마른 '훅'
+      len = rand(0.15, 0.25) * (0.75 + 0.25 * fill); fc = expRange(1900, 2500) * fk;
+      thud(1.2);
+      airStream({ t: t1, pink: true, f: fc, f2: fc * rand(0.5, 0.6), q: 0.5, peak: 2.6 * K, env: airEnv(rand(0.008, 0.014), len, 2.2), dest });
+      airStream({ t: t1, f: fc * 1.5, f2: fc * 0.9, q: 0.4, peak: (soft ? 0.25 : 0.5) * K, env: airEnv(0.012, len * 0.7, 2.6), dest });
+      airStream({ t: t1, pink: true, type: 'lowpass', f: 420, q: 0.6, peak: 0.7 * K, env: airEnv(0.01, len * 0.5, 2), dest });   // 공기 덩어리가 툭 밀리는 낮은 몸통
+      break;
+    }
+    case 'push': {                                 // 길게 미는 '쉬이익': 버티다 빠지고, 중심이 위 → 아래로 흐른다
+      len = rand(0.8, 1.2) * (0.7 + 0.3 * fill); fc = expRange(2300, 2900) * fk;
+      const rise = rand(0.1, 0.16), e = [[rise, 1]];
+      for (let i = 1; i <= 7; i++) { const x = i / 7; e.push([rise + (len - rise) * x, (x < 0.55 ? 1 - 0.35 * x : 0.81 * Math.pow((1 - x) / 0.45, 1.5)) * rand(0.9, 1.08)]); }
+      e[e.length - 1][1] = 0;
+      thud(0.7);
+      airStream({ t: t1, f: fc, f2: fc * rand(0.38, 0.46), q: 0.35, peak: (soft ? 0.7 : 1.1) * K, env: e, dest });
+      airStream({ t: t1, pink: true, f: fc * 0.5, f2: fc * 0.24, q: 0.4, peak: (soft ? 2.6 : 1.8) * K, env: e.map((p) => [p[0] * 1.04, p[1]]), dest });
+      airStream({ t: t1 + rise, type: 'lowpass', f: 3600, f2: 1800, q: 0.5, peak: 0.14 * K, env: airEnv(0.2, len - rise, 1.2), dest });
+      break;
+    }
+    case 'double': {                               // 끊어 부는 '훅-훅(-훅)'
+      const n = fill > 0.8 && Math.random() < 0.45 ? 3 : 2, gapB = rand(0.17, 0.23), part = rand(0.09, 0.12);
+      fc = expRange(1000, 1350) * fk; len = gapB * (n - 1) + part;
+      const tone = [1, 0.78, 1.18], lev = [1, 0.72, 0.5];
+      thud(0.8);
+      for (let i = 0; i < n; i++) {
+        const tt = t1 + i * gapB * rand(0.94, 1.06), f = fc * tone[i];
+        airStream({ t: tt, pink: true, f, f2: f * 0.6, q: 0.55, peak: 2.4 * K * lev[i], env: airEnv(0.02, part, 2), dest });
+        airStream({ t: tt, pink: true, type: 'lowpass', f: 350, q: 0.6, peak: 0.6 * K * lev[i], env: airEnv(0.02, part * 0.8, 2.4), dest });
+      }
+      break;
+    }
+    case 'leak': {                                 // 약하게 새는 '스으': 고역 없이, 떨리며
+      len = rand(0.45, 0.7); fc = rand(900, 1400) * Math.min(1, fk + 0.15);
+      const e = [[rand(0.13, 0.18), 0.85]];
+      for (let i = 1; i <= 6; i++) e.push([e[0][0] + (len - e[0][0]) * i / 6, (1 - i / 6.5) * rand(0.6, 1)]);
+      e[e.length - 1][1] = 0;
+      airStream({ t: t1, pink: true, type: 'lowpass', f: fc, f2: fc * 0.75, q: 0.6, peak: 2.4 * K, env: e, dest });
+      airStream({ t: t1, pink: true, f: fc * 0.8, q: 0.8, peak: 1.2 * K, env: e, dest });
+      break;
+    }
+    case 'nozzle': {                               // 바람 끝에 노즐 관이 살짝 운다
+      len = rand(0.3, 0.4) * (0.75 + 0.25 * fill); fc = expRange(1500, 1900) * fk;
+      const fr = expRange(1000, 1500) * (0.8 + 0.2 * Math.min(1.2, fk)), on = len * rand(0.3, 0.4);
+      thud(0.8);
+      airStream({ t: t1, f: fc, f2: fc * 0.6, q: 0.4, peak: 0.55 * K, env: airEnv(0.05, len, 1.6), dest });
+      airStream({ t: t1, pink: true, f: fc * 0.55, f2: fc * 0.35, q: 0.4, peak: 1.2 * K, env: airEnv(0.06, len, 1.5), dest });
+      airStream({ t: t1 + on, f: fr * 0.97, f2: fr * 1.03, q: rand(16, 22), peak: 4.5 * K, env: [[len - on, 1], [len - on + 0.08, 0.75], [len - on + 0.26, 0]], dest });   // 관 공명이 뒤늦게 올라온다
+      if (fr * 3 < 5200) airStream({ t: t1 + on, f: fr * 3, q: 16, peak: 0.5 * K, env: [[len - on, 1], [len - on + 0.12, 0]], dest });
+      len += 0.2;
+      break;
+    }
+    default: {                                     // weak: 덜 찬 벌브의 힘없는 '푸스스' — 중간에 몇 번 꺼진다
+      len = rand(0.26, 0.4); fc = rand(800, 1200) * Math.min(1, fk + 0.1);
+      const n = 3 + Math.floor(Math.random() * 3), e = [[0.09, 1]];
+      for (let i = 1; i <= n; i++) { const x = 0.09 + (len - 0.09) * (i - 0.5) / n; e.push([x, rand(0.2, 0.4) * (1 - i / (n + 2))]); e.push([0.09 + (len - 0.09) * i / n, i === n ? 0 : rand(0.6, 0.9) * (1 - i / (n + 1))]); }
+      airStream({ t: t1, pink: true, f: fc, f2: fc * 0.7, q: 0.6, peak: 3.0 * K, env: e, dest });
+      airStream({ t: t1, pink: true, type: 'lowpass', f: 500, q: 0.6, peak: 0.9 * K, env: airEnv(0.08, len, 1.5), dest });
+    }
+  }
+  airSurface(t1, K / AIR_KIND_LEVEL[kind] * Math.min(1, AIR_KIND_LEVEL[kind] + 0.2), len, fc, SU, d, pool, mat, dest);
+  // 놓음: 빨아들이는 '후웁' — 아주 작게만
+  if (kind !== 'leak' && kind !== 'weak') {
+    const t2 = t1 + len + rand(0.02, 0.08), up = (0.08 + 0.05 * s) * (0.7 + 0.3 * fill), fi = rand(480, 800);
+    noiseHit({ t: t2, pink: true, f: fi, f2: fi * rand(1.2, 1.4), sweep: up, q: 0.7, peak: 0.35 * K, a: up, tau: rand(0.03, 0.045), dest });
+  }
   return len;
 }
 
@@ -1603,14 +1705,14 @@ function airParticles(t, mat, amt, wet, s, dest, dry) {
 }
 
 /** strike('blower', …) 로 직접 부를 때: 쥐기 한 번 + 입자 */
-function puff(t, mat, strength) {
+function puff(t, mat, strength, info) {
   S.last.puff = t;
   if (playSample('air', 'blower', mat, { gain: strength, t })) return;
-  const dest = group(rand(-0.1, 0.1), 1.2, false, 0, 0);
-  const fill = clamp((t - airState.lastT) / AIR_REFILL, 0.35, 1);
+  const dest = group(rand(-0.1, 0.1), 2.0, false, 0, 0);
+  const gap = t - airState.lastT, fill = clamp(gap / AIR_REFILL, 0.35, 1), I = info || {};
   airState.lastT = t;
-  airSqueeze(t, strength, fill, dest, mat);
-  airParticles(t + rand(0.03, 0.05), mat, (AIR_DUST[mat] != null ? AIR_DUST[mat] : 0.3) * strength * fill, 0, strength, dest, dest);
+  airSqueeze(t, strength, fill, dest, mat, { gap, kind: I.airKind, depth: I.depth, pool: I.pool });
+  airParticles(t + rand(0.03, 0.05), mat, (AIR_DUST[mat] != null ? AIR_DUST[mat] : 0.3) * strength * fill * (AIR_KIND_DUST[airState.kind] || 1), 0, strength, dest, dest);
 }
 
 // ───────────────────────── 지속음 (setLoop) ─────────────────────────
@@ -1991,14 +2093,14 @@ const LOOPS = {
       if (s < 0.12) v.armed = true;
       if (v.armed && s > 0.3 && s > v.prev + 0.08) {                // 쥐는 순간
         v.armed = false;
-        const str = clamp01(s / 0.6), fill = clamp((t - airState.lastT) / AIR_REFILL, 0.35, 1);
+        const str = clamp01(s / 0.6), gap = t - airState.lastT, fill = clamp(gap / AIR_REFILL, 0.35, 1);
         airState.lastT = t;
         const t0 = t + 0.004;
-        if (!only) airSqueeze(t0, str, fill, v.dry, p.mat);
+        if (!only) airSqueeze(t0, str, fill, v.dry, p.mat, { gap, kind: p.airKind, depth: p.depth, pool: p.pool });
         // 날아간 양: 엔진이 eff(0..1.25)를 넘기면 그것으로, 없으면 물성 기본값. 젖으면 거의 안 날린다
         const base = AIR_DUST[p.mat] != null ? AIR_DUST[p.mat] : 0.3;
-        const amt = base * (typeof p.eff === 'number' ? clamp(p.eff, 0, 1.25) : 1) * str * fill * Math.max(0, 1 - 1.3 * p.wet);
-        airParticles(t0 + rand(0.03, 0.05), p.mat, amt, p.wet, str * (0.6 + 0.4 * fill), v.bus, v.dry);
+        const amt = base * (typeof p.eff === 'number' ? clamp(p.eff, 0, 1.25) : 1) * (typeof p.dust === 'number' ? 0.4 + 1.2 * clamp01(p.dust) : 1) * str * fill * Math.max(0, 1 - 1.3 * p.wet);   // dust(제안 인자): 그 자리에 쌓인 가루 양
+        airParticles(t0 + rand(0.03, 0.05), p.mat, amt * (only ? 1 : AIR_KIND_DUST[airState.kind] || 1), p.wet, str * (0.6 + 0.4 * fill), v.bus, v.dry);
         if (!only) playSample('puff', 'blower', p.mat, { gain: s * AIR_LEVEL * 0.3 * LEVEL.loop * TRIM.air, t: t + 0.004, lp: 4500, dest: v.dry });   // 녹음된 숨이 있으면 얇게 겹친다
       }
       v.prev = s;
@@ -3007,7 +3109,7 @@ function setLoopImpl(kind, params) {
   if (typeof o.col === 'string' && TUNE.mat[o.col]) p.mat = o.col;   // 2026-12-03: 효율 열 물성(자갈). 선택 인자
   p.wet = clamp01(num(o.wet, 0));
   // 2026-12-03 상태 세분화: 도구가 표면을 건드리는 종류는 물성이 물을 먹는 만큼만 둔해지고(암석·금속·도색은 거의 그대로), 젖은 층 사건이 따로 붙는다
-  p.st = wetState(p.mat, p.wet, o.pool); p.floor = !!o.floor; p.depth = clamp01(num(o.depth, 0));
+  p.st = wetState(p.mat, p.wet, o.pool); p.floor = !!o.floor; p.depth = clamp01(num(o.depth, 0)); p.pool = p.st.pool; p.airKind = o.airKind; p.dust = o.dust;
   if (STATE_KINDS[kind]) p.wet = p.st.w;
   p.mode = typeof o.mode === 'string' ? o.mode : '';
   p.eff = typeof o.eff === 'number' && isFinite(o.eff) ? o.eff : 1;   // 상성 정보가 없으면 보통(1)
@@ -3897,7 +3999,7 @@ export const audio = {
     if (toolId === 'blower') {
       if (now - S.last.puff < 0.12) return;
       S.last.enginePuff = now;
-      puff(now + 0.004, matId, 0.6 + 0.4 * pw);
+      puff(now + 0.004, info && typeof info.col === 'string' && TUNE.mat[info.col] ? info.col : matId, 0.6 + 0.4 * pw, info);
       return;
     }
     if (now - S.last.strike < 0.03) return;       // 같은 순간의 중복 호출 방지
