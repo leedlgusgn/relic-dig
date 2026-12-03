@@ -693,3 +693,11 @@
 /* 보존도 글자 크기: 12px 는 너무 작다는 지적 → 13px (2026-12-03 사용자) */
 .rank-row > [data-slot="keep"], .ranking-me__row > [data-slot="my-keep"] { font-size: 13px; }
 @media (max-width: 420px) { .rank-row > [data-slot="keep"], .ranking-me__row > [data-slot="my-keep"] { font-size: 12px; } }
+
+/* 영어 열 제목 'Preservation' 이 두 줄로 꺾이던 것 (2026-12-03 사용자 지적): 영어일 때만 보존도 칸을 넓혀 발굴 칸이 왼쪽으로 밀리게. 오른쪽 여백은 그대로 */
+.ranking-cols > * { white-space: nowrap; }
+:root[lang="en"] .ranking-cols, :root[lang="en"] .rank-row, :root[lang="en"] .ranking-me__row { grid-template-columns: 3.6em minmax(0, 1fr) 4.2em 7.4em; }
+@media (max-width: 420px) {
+  :root[lang="en"] .ranking-cols, :root[lang="en"] .rank-row, :root[lang="en"] .ranking-me__row { grid-template-columns: 2.4em minmax(0, 1fr) 2.8em 5.9em; }
+  :root[lang="en"] .ranking-cols > :last-child { font-size: 0.9em; }
+}
