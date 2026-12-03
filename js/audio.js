@@ -36,7 +36,7 @@ const LEVEL = { strike: 0.62, crumble: 0.7, loop: 0.8, chime: 0.85, ui: 0.7 };
 const TRIM = {
   dualpick: 1.9, hand: 1.0, dropper: 0.3,
   brush: 1.2, wetbrush: 1.5, pickbrush: 1.1, toothbrush: 1.0,
-  air: 1.0, slide: 0.6, water: 0.25, handSweep: 0.4, handRub: 0.45, sponge: 0.55, scrape: 0.6,   // 긁는 소리가 잘 안 들린다는 사용자 지적(2026-12-02): scrape 0.35→0.6(+4.7 dB), slide 0.45→0.6, scratch 0.4→0.55
+  air: 1.0, spray: 0.28, slide: 0.6, water: 0.25, handSweep: 0.4, handRub: 0.45, sponge: 0.55, scrape: 0.6,   // 긁는 소리가 잘 안 들린다는 사용자 지적(2026-12-02): scrape 0.35→0.6(+4.7 dB), slide 0.45→0.6, scratch 0.4→0.55
   sonic: 0.5, scratch: 0.55, scratchHit: 1.0, scribe: 0.6, steam: 0.7, laser: 0.35,
   reveal: 1.0, complete: 1.0,
 };
@@ -87,13 +87,21 @@ const TUNE = {
     chisel:     { body: 1.00, bodyGain: 1.00, bright: 1.00, brightGain: 1.0 },
     woodchisel: { body: 0.88, bodyGain: 1.20, bright: 0.55, brightGain: 0.55 },
     nail:       { body: 1.30, bodyGain: 0.50, bright: 1.35, brightGain: 1.1 },
-    knife:      { body: 0.75, bodyGain: 1.30, bright: 0.60, brightGain: 0.45 },
+    knife:      { body: 1.15, bodyGain: 0.60, bright: 1.20, brightGain: 0.95 },   // 2026-12-03 밤: 게임의 칼은 은색 금속 자루의 얇은 강철 날(스캘펄)이다. 예전 값(0.75·1.30·0.60·0.45)은 둥근 나무 자루 조각칼의 측정값이라 낮고 어두웠다 → 금속 정과 못 사이의 얇은 날 음색으로
     dualpick:   { body: 1.20, bodyGain: 0.55, bright: 1.35, brightGain: 0.95 },
     hand:       { body: 0.80, bodyGain: 1.20, bright: 0.70, brightGain: 0.60 },
     default:    { body: 1.00, bodyGain: 1.00, bright: 1.00, brightGain: 1.0 },
   },
   // 특정 조합만 따로 맞출 때: 'tool:mat' → 덮어쓸 값. 예) 'woodchisel:plaster': { decay: 0.7 }
-  pair: {},
+  pair: {
+    // 2026-12-03 밤: 칼을 얇은 강철 날로 바꾸면서 무른 물성(석고·흙·점토·자갈)에 찌르는 '푹'의 몸통이 4~8 dB 작아졌다 → 그 칸만 예전 몸통으로 (얇은 날이 무른 면에 박힐 때는 날이 아니라 면이 소리를 낸다)
+    //   scrapeBody·scrapeBodyF = 긁기에서 쓰는 몸통 (긁기는 얇은 날 그대로 — 찌르기만 예전 몸통)
+    'knife:soil': { body: 128, bodyGain: 1.69, scrapeBodyF: 196, scrapeBody: 0.78 }, 'knife:clay': { body: 150, bodyGain: 1.69, scrapeBodyF: 230, scrapeBody: 0.78 },
+    'knife:softplaster': { body: 158, bodyGain: 2.21, scrapeBodyF: 242, scrapeBody: 1.02 },
+    'knife:plaster': { bodyGain: 2.08, scrapeBody: 0.96 }, 'knife:sandstone': { scrapeBody: 1.2 }, 'knife:gravel': { bodyGain: 1.30, scrapeBody: 0.60 },
+    // 단단하거나 알갱이 물성은 밝은 층이 예전의 2배가 되어 찌를 때 최고값이 4~9 dB 올랐다 → 밝기(주파수)는 얇은 날 그대로 두고 세기만 중간으로
+    'knife:stone': { brightGain: 0.54 }, 'knife:rust': { brightGain: 0.54 }, 'knife:paint': { brightGain: 0.51 }, 'knife:sand': { brightGain: 0.43 },
+  },
 };
 
 const tuned = {};
@@ -1501,9 +1509,9 @@ const AIR_SURF = {
 //     · 살살 쥐면 leak. 엔진이 넘기는 값만으로는 '누르고 있는 시간'을 미리 알 수 없어 첫 번은 늘 hook 이다(제안: hold·press 인자).
 //   맞는 면 (airSurface): 파인 구멍(depth)은 낮은 통 공명이 붙고 어두워진다 · 평평하고 단단한 면은 좌우로 넓게 퍼지는 되튐 · 고인 물(pool)은 물결이 밀리는 소리.
 const AIR_KINDS = ['hook', 'push', 'double', 'leak', 'nozzle', 'weak'];
-const AIR_KIND_LEVEL = { hook: 1.0, push: 0.5, double: 0.85, leak: 0.35, nozzle: 0.6, weak: 0.5 };
+const AIR_KIND_LEVEL = { hook: 1.0, push: 0.5, double: 1.0, leak: 0.35, nozzle: 0.6, weak: 0.5 };
 // 날리는 가루는 바람의 뼈대를 따라간다: 새는 바람·힘없는 바람은 거의 못 날리고, 길게 미는 바람은 구름이 길다
-const AIR_KIND_DUST = { hook: 1.0, push: 1.15, double: 0.75, leak: 0.12, nozzle: 0.7, weak: 0.3 };
+const AIR_KIND_DUST = { hook: 1.0, push: 1.4, double: 0.4, leak: 0.12, nozzle: 0.25, weak: 0.06 };
 const airSoftMap = new WeakMap();
 /** 바람 전용 부드러운 버스: dest 앞에 완만한 로우패스 두 단 (6 kHz 위 −10 dB 안팎) */
 function airSoft(dest) {
@@ -1547,7 +1555,7 @@ function airChoose(gap, s) {
 function airSurface(t, K, len, fc, SU, d, pool, mat, dest) {
   if (d > 0.2) {                                   // 파인 구멍: 병 주둥이를 부는 것 같은 낮은 통 공명
     const f = (560 - 300 * d) * rand(0.92, 1.08), L = Math.max(0.16, len);
-    airStream({ t: t + 0.015, pink: true, f, f2: f * 0.94, q: 5 + 4 * d, peak: 2.2 * K * d, env: airEnv(0.04, L * 1.15, 1.6), dest });
+    airStream({ t: t + 0.015, pink: true, f, f2: f * 0.94, q: 5 + 4 * d, peak: 3.4 * K * d, env: airEnv(0.04, L * 1.15, 1.6), dest });
     airStream({ t: t + 0.02, pink: true, type: 'lowpass', f: 380, q: 0.7, peak: 0.9 * K * d, env: airEnv(0.05, L, 2), dest });
   } else if (SU.refl > 0.25) {                     // 평평하고 단단한 면: 좌우로 넓게 퍼지는 되튐
     const fr = Math.min(4800, fc * (SU.rf || 1.5)), L = clamp(len * 0.6, 0.1, 0.4);
@@ -1556,9 +1564,9 @@ function airSurface(t, K, len, fc, SU, d, pool, mat, dest) {
   } else if (SU.refl > 0) noiseHit({ t: t + 0.04, f: Math.min(5200, fc * 1.5), q: 1.2, peak: 0.4 * K * SU.refl, a: 0.04, tau: len * 0.3, dest });
   if (SU.ring && d <= 0.2) noiseHit({ t: t + 0.04, f: rand(2300, 2700), q: 9, peak: 0.3 * K * SU.ring, a: 0.03, tau: Math.min(0.25, len * 0.6), dest });
   if (pool > 0.15) {                               // 고인 물: 바람에 물결이 밀리고 잔 방울이 튄다
-    airStream({ t: t + 0.03, f: rand(2600, 3400), f2: 1800, q: 1.0, peak: 0.7 * K * pool, env: airEnv(0.05, Math.max(0.2, len), 1.5), dest });
-    const n = 2 + Math.floor(3 * pool + Math.random() * 2);
-    for (let i = 0; i < n; i++) { const f = expRange(520, 1300); noiseHit({ t: t + rand(0.04, 0.1 + len), f, f2: f * rand(1.3, 1.7), sweep: 0.03, q: 7, peak: 1.1 * K * pool * rand(0.5, 1), a: 0.002, tau: rand(0.012, 0.022), dest }); }
+    airStream({ t: t + 0.03, f: rand(2600, 3400), f2: 1800, q: 1.0, peak: 1.3 * K * pool, env: airEnv(0.05, Math.max(0.25, len), 1.5), dest });
+    const n = 3 + Math.floor(4 * pool + Math.random() * 2);
+    for (let i = 0; i < n; i++) { const f = expRange(520, 1300); noiseHit({ t: t + rand(0.04, 0.1 + len), f, f2: f * rand(1.3, 1.7), sweep: 0.03, q: 7, peak: 1.9 * K * pool * rand(0.5, 1), a: 0.002, tau: rand(0.012, 0.022), dest }); }
   }
 }
 /** 벌브를 한 번 쥐었다 놓는 소리. s = 쥐는 세기, fill = 벌브가 찬 정도, o = {kind(뼈대 지정), gap(직전 쥐기와의 간격), depth, pool}. 분사 길이(초)를 돌려준다 */
@@ -1569,13 +1577,13 @@ function airSqueeze(t, s, fill, dest0, mat, o) {
   airState.kind = kind;
   const dest = airSoft(dest0);
   const K = s * (0.55 + 0.45 * fill) * AIR_LEVEL * LEVEL.loop * TRIM.air * AIR_KIND_LEVEL[kind] * rand(0.9, 1.05);
-  const fk = Math.pow(SU.fk, 1.8) * (1 - 0.3 * d) * (0.9 + 0.2 * s), soft = SU.fk < 0.9;   // 1.8 제곱: 면에 따른 밝기 차이를 벌린다(점토 0.46배 ~ 금속 1.39배)      // 닿는 면·깊이·세기에 따른 밝기
+  const fk = Math.pow(SU.fk, 2.4) * (1 - 0.45 * d) * (0.9 + 0.2 * s), soft = SU.fk < 0.9;   // 1.8 제곱: 면에 따른 밝기 차이를 벌린다(점토 0.46배 ~ 금속 1.39배)      // 닿는 면·깊이·세기에 따른 밝기
   const t1 = t + rand(0.012, 0.022);
   let len = 0.2, fc = 1800 * fk;
   const thud = (k) => { const fb = rand(170, 330); noiseHit({ t, pink: true, f: fb, q: 1.0, peak: 0.22 * K * k, a: 0.018, tau: rand(0.016, 0.026), dest }); };
   switch (kind) {
     case 'hook': {                                 // 짧고 마른 '훅'
-      len = rand(0.15, 0.25) * (0.75 + 0.25 * fill); fc = expRange(1900, 2500) * fk;
+      len = rand(0.12, 0.2) * (0.75 + 0.25 * fill); fc = expRange(2200, 2800) * fk;
       thud(1.2);
       airStream({ t: t1, pink: true, f: fc, f2: fc * rand(0.5, 0.6), q: 0.5, peak: 2.6 * K, env: airEnv(rand(0.008, 0.014), len, 2.2), dest });
       airStream({ t: t1, f: fc * 1.5, f2: fc * 0.9, q: 0.4, peak: (soft ? 0.25 : 0.5) * K, env: airEnv(0.012, len * 0.7, 2.6), dest });
@@ -1583,7 +1591,7 @@ function airSqueeze(t, s, fill, dest0, mat, o) {
       break;
     }
     case 'push': {                                 // 길게 미는 '쉬이익': 버티다 빠지고, 중심이 위 → 아래로 흐른다
-      len = rand(0.8, 1.2) * (0.7 + 0.3 * fill); fc = expRange(2300, 2900) * fk;
+      len = rand(0.85, 1.2) * (0.75 + 0.25 * fill); fc = expRange(2500, 3100) * fk;
       const rise = rand(0.1, 0.16), e = [[rise, 1]];
       for (let i = 1; i <= 7; i++) { const x = i / 7; e.push([rise + (len - rise) * x, (x < 0.55 ? 1 - 0.35 * x : 0.81 * Math.pow((1 - x) / 0.45, 1.5)) * rand(0.9, 1.08)]); }
       e[e.length - 1][1] = 0;
@@ -1594,8 +1602,8 @@ function airSqueeze(t, s, fill, dest0, mat, o) {
       break;
     }
     case 'double': {                               // 끊어 부는 '훅-훅(-훅)'
-      const n = fill > 0.8 && Math.random() < 0.45 ? 3 : 2, gapB = rand(0.17, 0.23), part = rand(0.09, 0.12);
-      fc = expRange(1000, 1350) * fk; len = gapB * (n - 1) + part;
+      const n = fill > 0.5 ? 3 : 2, gapB = rand(0.25, 0.3), part = rand(0.06, 0.085);   // 덩어리 사이가 완전히 끊긴다
+      fc = expRange(950, 1250) * fk; len = gapB * (n - 1) + part;
       const tone = [1, 0.78, 1.18], lev = [1, 0.72, 0.5];
       thud(0.8);
       for (let i = 0; i < n; i++) {
@@ -1606,7 +1614,7 @@ function airSqueeze(t, s, fill, dest0, mat, o) {
       break;
     }
     case 'leak': {                                 // 약하게 새는 '스으': 고역 없이, 떨리며
-      len = rand(0.45, 0.7); fc = rand(900, 1400) * Math.min(1, fk + 0.15);
+      len = rand(0.7, 0.95); fc = rand(1150, 1550) * Math.min(1, fk + 0.15);
       const e = [[rand(0.13, 0.18), 0.85]];
       for (let i = 1; i <= 6; i++) e.push([e[0][0] + (len - e[0][0]) * i / 6, (1 - i / 6.5) * rand(0.6, 1)]);
       e[e.length - 1][1] = 0;
@@ -1615,25 +1623,25 @@ function airSqueeze(t, s, fill, dest0, mat, o) {
       break;
     }
     case 'nozzle': {                               // 바람 끝에 노즐 관이 살짝 운다
-      len = rand(0.3, 0.4) * (0.75 + 0.25 * fill); fc = expRange(1500, 1900) * fk;
-      const fr = expRange(1000, 1500) * (0.8 + 0.2 * Math.min(1.2, fk)), on = len * rand(0.3, 0.4);
+      len = rand(0.3, 0.4) * (0.75 + 0.25 * fill); fc = expRange(650, 850) * fk;
+      const fr = expRange(900, 1300) * (0.8 + 0.2 * Math.min(1.2, fk)), on = len * rand(0.25, 0.35);
       thud(0.8);
-      airStream({ t: t1, f: fc, f2: fc * 0.6, q: 0.4, peak: 0.55 * K, env: airEnv(0.05, len, 1.6), dest });
-      airStream({ t: t1, pink: true, f: fc * 0.55, f2: fc * 0.35, q: 0.4, peak: 1.2 * K, env: airEnv(0.06, len, 1.5), dest });
-      airStream({ t: t1 + on, f: fr * 0.97, f2: fr * 1.03, q: rand(16, 22), peak: 4.5 * K, env: [[len - on, 1], [len - on + 0.08, 0.75], [len - on + 0.26, 0]], dest });   // 관 공명이 뒤늦게 올라온다
+      airStream({ t: t1, pink: true, f: fc, f2: fc * 0.7, q: 1.0, peak: 2.4 * K, env: [[0.09, 1], [len * 0.6, 0.8], [len, 0]], dest });   // 느리게 올라와 버티는 어두운 바람
+      airStream({ t: t1 + on, f: fr * 0.97, f2: fr * 1.03, q: rand(14, 18), peak: 5.5 * K, env: [[len - on, 1], [len - on + 0.16, 0.8], [len - on + 0.5, 0]], dest });   // 관 공명이 뒤늦게 올라와 남는다
       if (fr * 3 < 5200) airStream({ t: t1 + on, f: fr * 3, q: 16, peak: 0.5 * K, env: [[len - on, 1], [len - on + 0.12, 0]], dest });
       len += 0.2;
       break;
     }
     default: {                                     // weak: 덜 찬 벌브의 힘없는 '푸스스' — 중간에 몇 번 꺼진다
-      len = rand(0.26, 0.4); fc = rand(800, 1200) * Math.min(1, fk + 0.1);
-      const n = 3 + Math.floor(Math.random() * 3), e = [[0.09, 1]];
-      for (let i = 1; i <= n; i++) { const x = 0.09 + (len - 0.09) * (i - 0.5) / n; e.push([x, rand(0.2, 0.4) * (1 - i / (n + 2))]); e.push([0.09 + (len - 0.09) * i / n, i === n ? 0 : rand(0.6, 0.9) * (1 - i / (n + 1))]); }
-      airStream({ t: t1, pink: true, f: fc, f2: fc * 0.7, q: 0.6, peak: 3.0 * K, env: e, dest });
-      airStream({ t: t1, pink: true, type: 'lowpass', f: 500, q: 0.6, peak: 0.9 * K, env: airEnv(0.08, len, 1.5), dest });
+      len = rand(0.22, 0.3); fc = rand(420, 620) * Math.min(1, fk + 0.1);
+      thud(2.2);                                   // 덜 찬 벌브는 쭈그러드는 고무 '뿍'이 바람보다 크다
+      const n = 4 + Math.floor(Math.random() * 3), e = [[0.07, 1]];
+      for (let i = 1; i <= n; i++) { const x = 0.07 + (len - 0.07) * (i - 0.5) / n; e.push([x, rand(0.03, 0.09)]); e.push([0.07 + (len - 0.07) * i / n, i === n ? 0 : rand(0.55, 0.9) * (1 - i / (n + 1))]); }   // 거의 꺼졌다 다시 '푸, 스, 스'
+      airStream({ t: t1, pink: true, type: 'lowpass', f: fc, f2: fc * 0.7, q: 0.7, peak: 3.4 * K, env: e, dest });
+      airStream({ t: t1, pink: true, type: 'lowpass', f: 380, q: 0.6, peak: 0.9 * K, env: airEnv(0.08, len, 1.5), dest });
     }
   }
-  airSurface(t1, K / AIR_KIND_LEVEL[kind] * Math.min(1, AIR_KIND_LEVEL[kind] + 0.2), len, fc, SU, d, pool, mat, dest);
+  airSurface(t1, K * Math.min(1.3, 1 / Math.sqrt(AIR_KIND_LEVEL[kind])), len, fc, SU, d, pool, mat, dest);   // 되튐은 바람 세기를 따라간다 (약한 바람은 면 소리도 약하다 — 뼈대 차이가 면 소리에 묻히지 않게)
   // 놓음: 빨아들이는 '후웁' — 아주 작게만
   if (kind !== 'leak' && kind !== 'weak') {
     const t2 = t1 + len + rand(0.02, 0.08), up = (0.08 + 0.05 * s) * (0.7 + 0.3 * fill), fi = rand(480, 800);
@@ -1717,8 +1725,8 @@ function puff(t, mat, strength, info) {
 
 // ───────────────────────── 지속음 (setLoop) ─────────────────────────
 // 스펀지·블로워만 이어지는 소리다. 긁기·붓·손은 '덩어리'로 끊어진다: 게이트를 세웠다(앞머리 수직) 닫는다.
-const HOLD_KINDS = { water: 1, drill: 1, sonic: 1, scribe: 1, steam: 1, laser: 1 };   // 움직이지 않아도 소리가 나는 종류
-const DEFAULT_TOOL = { scrape: 'chisel', brush: 'brush', air: 'blower', water: 'water', drill: 'drill', wire: 'wirebrush', sponge: 'sponge', hand: 'hand', slide: 'chisel', sonic: 'ultrasonic', scratch: 'chisel', scribe: 'airscribe', steam: 'steamer', laser: 'laser' };
+const HOLD_KINDS = { water: 1, spray: 1, drill: 1, sonic: 1, scribe: 1, steam: 1, laser: 1 };   // 움직이지 않아도 소리가 나는 종류
+const DEFAULT_TOOL = { scrape: 'chisel', brush: 'brush', air: 'blower', water: 'water', spray: 'sprayer', drill: 'drill', wire: 'wirebrush', sponge: 'sponge', hand: 'hand', slide: 'chisel', sonic: 'ultrasonic', scratch: 'chisel', scribe: 'airscribe', steam: 'steamer', laser: 'laser' };
 
 /** 덩어리 하나: 게이트를 peak 로 세웠다가 L 초쯤에서 floor 로 닫는다 */
 function chunkGate(param, t, L, floor, peak) {
@@ -1745,12 +1753,18 @@ const SCRAPE_MAT = {
 // 도구: gain = 전체 세기, zing/resF/resQ = 도구 공명, len = 덩어리 길이(초), gap = 덩어리 사이(초, 최고 속도에서 짧아짐)
 const SCRAPE_TOOL = {
   chisel:     { gain: 1.00, zing: 0.8, resF: 2700, resQ: 8,   len: [0.3, 1.4],  gap: [0.1, 0.35] },   // 금속 도구 긁기: 0.2~1.5초 가변, 간격 405 ms (2cM6d3zZ5GI 560)
-  knife:      { gain: 0.85, zing: 0.5, resF: 3400, resQ: 9,   len: [0.2, 0.5],  gap: [0.15, 0.35] },  // 조각칼: 0.2~0.5초 저역 덩어리, 간격 448~747 ms (Sf3Ip1dP-8I 5)
+  knife:      { gain: 1.25, zing: 0.9, resF: 3400, resQ: 9,   len: [0.2, 0.5],  gap: [0.15, 0.35] },  // 조각칼: 0.2~0.5초 저역 덩어리, 간격 448~747 ms (Sf3Ip1dP-8I 5)
   woodchisel: { gain: 0.90, zing: 0.6, resF: 760,  resQ: 3.5, len: [0.35, 0.6], gap: [0.25, 0.6] },   // 나무 막대: 1.4초마다 0.5초 덩어리 (tlSo38CS1zc 274) — 게임에선 간격을 줄임
   nail:       { gain: 0.70, zing: 1.2, resF: 4300, resQ: 11,  len: [0.12, 0.35], gap: [0.12, 0.3] },  // 측정 없음 — 금속 촉 '칙칙' 에 준함
   dualpick:   { gain: 1.0, zing: 1.0, resF: 4800, resQ: 10,  len: [0.08, 0.25], gap: [0.18, 0.45] },  // 금속 촉 도구: 4~16 kHz 줄 '칙칙' 연타, 1.3회/초, 간격 320 ms (UFfFrDoJc5k 644)
   default:    { gain: 0.80, zing: 0.4, resF: 3000, resQ: 6,   len: [0.2, 0.6],  gap: [0.12, 0.35] },
 };
+// 2026-12-03 밤: 칼(얇은 강철 날)을 다시 잡으면서 물성별 음량이 바뀐 만큼 되돌리는 조합별 배수 (긁기 합성·녹음 조각 층에 같이 곱한다. 음색은 그대로, p95 를 전과 ±1.5 dB 안으로)
+const SCRAPE_PAIR_GAIN = {
+  'knife:stone': 0.92, 'knife:sandstone': 0.62, 'knife:plaster': 1.15, 'knife:softplaster': 1.35, 'knife:gravel': 0.85, 'knife:sand': 0.62, 'knife:clay': 1.25, 'knife:rust': 0.84, 'knife:paint': 0.78,
+  'knife:metal': 0.5, 'chisel:metal': 0.6, 'nail:metal': 0.6,   // 쇠 날 × 금속: 둔한 합성 '스윽'은 줄이고 쇠와 쇠 층(steelStroke)이 주인공
+};
+function scrapePairGain(p) { const k = SCRAPE_PAIR_GAIN[p.tool + ':' + p.mat]; return k != null ? k : 1; }
 const SCRAPE_FLOOR = 0.05;        // 덩어리 사이에도 남는 게이트 (끌고 있는데 완전히 무음이 되지는 않게)
 // 긁기 세 층(몸통·거친 잡음·알갱이)의 기준 세기
 const SCRAPE_BODY = 1.6, SCRAPE_GRIT = 1.8, SCRAPE_TEX = 2.6;
@@ -1964,13 +1978,13 @@ const LOOPS = {
     },
     update(v, p, t) {
       const M = pickRow(SCRAPE_MAT, p.mat), T = SCRAPE_TOOL[p.tool] || SCRAPE_TOOL.default, U = tune(p.tool, p.mat);
-      const s = p.speed, sp = Math.pow(s, 0.8), L = LEVEL.loop * TRIM.scrape * (recScrapeOn(p) ? 0.85 : 1), SV = SCRAPE_VAR[v.vari || 0];
+      const s = p.speed, sp = Math.pow(s, 0.8), L = LEVEL.loop * TRIM.scrape * (recScrapeOn(p) ? 0.85 : 1) * scrapePairGain(p), SV = SCRAPE_VAR[v.vari || 0];
       // 2026-12-03: 젖은 흙·모래·석고는 마른 '사각'과 가루 터짐이 사라지고(soak), 몸통 대역이 종류별로 옮겨 간다 (진흙 낮게 · 석고 반죽 중역 '스윽' · 젖은 모래 조금 높게)
       const st = p.st, soak = st && st.kind !== 'film' ? st.k : 0, dry = Math.min(1 - 0.5 * p.wet, 1 - 0.65 * soak);
       const bodyK = !soak ? 1 : st.kind === 'mud' ? 1 - 0.2 * soak : st.kind === 'paste' ? 1 + 0.7 * soak : 1 + 0.9 * soak;
       setTex(v.tex, p.mat, t);
-      to(v.lowBp.frequency, hz(U.body * (0.9 + 0.35 * s) * (1 - 0.15 * p.wet) * bodyK), t, 0.06);
-      to(v.low.gain, U.bodyGain * T.gain * sp * SCRAPE_BODY * L * (1 - 0.3 * soak) * SV.body, t, 0.05);
+      to(v.lowBp.frequency, hz((U.scrapeBodyF || U.body) * (0.9 + 0.35 * s) * (1 - 0.15 * p.wet) * bodyK), t, 0.06);
+      to(v.low.gain, (U.scrapeBody || U.bodyGain) * T.gain * sp * SCRAPE_BODY * L * (1 - 0.3 * soak) * SV.body, t, 0.05);
       to(v.bp.frequency, hz(U.bright * (0.7 + 0.7 * s) * dry * SV.bright), t, 0.05);
       to(v.bp.Q, M.q, t, 0.05);
       const slick = st && st.kind === 'film' ? 1 - 0.3 * st.k : 1;   // 물막이 윤활: 젖은 돌·금속은 거친 잡음·도구 공명이 조금 준다
@@ -1993,15 +2007,15 @@ const LOOPS = {
       const L = expRange(T.len[0], T.len[1]) * (0.8 + 0.4 * p.speed) * (1 + 0.45 * soak) * SV.len;
       const gap = rand(T.gap[0], T.gap[1]) * (1.3 - 0.5 * p.speed) * SV.gap;
       chunkGate(v.gate.gain, t, L, SCRAPE_FLOOR, rand(0.75, 1));
-      const dry = Math.min(1 - 0.5 * p.wet, 1 - 0.65 * soak), LV = LEVEL.loop * TRIM.scrape;
+      const dry = Math.min(1 - 0.5 * p.wet, 1 - 0.65 * soak), PG = scrapePairGain(p), LV = LEVEL.loop * TRIM.scrape * PG;
       const n = 1 + Math.round(U.grain * L * p.speed * 0.8 * rand(0.6, 1.4) * SV.grain);
       for (let i = 0; i < n; i++) {
         const tt = i ? t + rand(0.01, L) : t, k = (i ? rand(0.25, 0.8) : 1) * (0.4 + 0.6 * p.speed) * LV, pan = rand(-0.15, 0.15);
-        noiseHit({ t: tt, f: U.bright * rand(0.7, 1.4) * dry * SV.bright, q: 0.6, peak: 0.12 * k * Math.min(1, U.brightGain + 0.3) * dry, a: 0.0008, tau: rand(0.003, 0.012) * SV.tau, pan, dest: v.bus });
-        noiseHit({ t: tt, pink: true, type: 'lowpass', f: U.body * rand(1.6, 2.4), q: 0.7, peak: 0.2 * k * U.bodyGain, a: 0.002, tau: Math.min(0.12, (U.decay / 2.3) * 0.25), pan, dest: v.bus });
+        noiseHit({ t: tt, f: U.bright * rand(0.7, 1.4) * dry * SV.bright, q: 0.6, peak: 0.12 * k * (p.tool === 'knife' ? 0.75 : Math.min(1, U.brightGain + 0.3)) * dry,   /* 칼: 밝은 층을 키운 만큼 '틱' 최고값이 오르지 않게 예전 값(0.75)으로 */ a: 0.0008, tau: rand(0.003, 0.012) * SV.tau, pan, dest: v.bus });
+        noiseHit({ t: tt, pink: true, type: 'lowpass', f: (U.scrapeBodyF || U.body) * rand(1.6, 2.4), q: 0.7, peak: 0.2 * k * (U.scrapeBody || U.bodyGain), a: 0.002, tau: Math.min(0.12, (U.decay / 2.3) * 0.25), pan, dest: v.bus });
       }
       if (SV.slip) noiseHit({ t: t + L, f: U.bright * rand(1.1, 1.5) * dry, q: 1.2, peak: 0.1 * (0.4 + 0.6 * p.speed) * LV * dry, a: 0.0006, tau: 0.004, pan: rand(-0.15, 0.15), dest: v.bus });   // 걸렸던 끝이 풀리는 '틱'
-      const SM = pickRow(SCRAPE_MAT, p.mat), LK = LEVEL.loop * TRIM.scrape * (0.4 + 0.6 * p.speed);
+      const SM = pickRow(SCRAPE_MAT, p.mat), LK = LEVEL.loop * TRIM.scrape * PG * (0.4 + 0.6 * p.speed);
       if (SM.knock && Math.random() < 0.7) { const tk = t + rand(0, L); rollPebbles(tk, 0.5 * LK, v.bus, 2 + Math.floor(Math.random() * 2)); }
       if (SM.puff && Math.random() < 0.7) noiseHit({ t: t + rand(0, L), pink: true, f: rand(1200, 1700), f2: 900, sweep: 0.08, q: 0.8, peak: 0.35 * LK, a: 0.012, tau: rand(0.04, 0.07), pan: rand(-0.15, 0.15), dest: v.bus });   // 무른 석고: 가루로 꺼지는 '퍽'
       if (SM.rattle) for (let i = 0; i < SM.rattle * rand(0.5, 1.2); i++) noiseHit({ t: t + rand(0, L), f: expRange(1800, 4200), q: 2.5, peak: 0.25 * LK * rand(0.4, 1), a: 0.0006, tau: rand(0.002, 0.004), pan: rand(-0.15, 0.15), dest: v.bus });   // 사암: 모래알 '사그락'
@@ -2104,6 +2118,36 @@ const LOOPS = {
         if (!only) playSample('puff', 'blower', p.mat, { gain: s * AIR_LEVEL * 0.3 * LEVEL.loop * TRIM.air, t: t + 0.004, lp: 4500, dest: v.dry });   // 녹음된 숨이 있으면 얇게 겹친다
       }
       v.prev = s;
+    },
+  },
+
+  // ── 분무기 (2026-12-03 밤, 엔진부 신규 도구 'sprayer': 고운 물안개로 넓고 얕게 적신다). 측정·녹음 없음 — 설계값.
+  //    방아쇠를 당길 때마다 '칙-': 작은 플라스틱 '딸깍' + 펌프 '츄' + 노즐에서 압축된 물이 터지는 고운 쉭(0.12~0.3초, 2.5~5.5 kHz 넓은 대역, 7 kHz 위는 누름)
+  //    + 0.06~0.14초 뒤 안개가 면에 내려앉는 아주 작은 '사르르'. 물을 먹는 면(흙·점토·석고·모래·사암)은 먹먹하고 작게(1.2~2.4 kHz),
+  //    물을 먹지 않는 면(암석·금속·도색·자갈·녹)은 또렷한 잔 방울(2.8~5.5 kHz). 흡수 면도 흠뻑 젖으면 물막처럼 또렷해진다. 고인 물(pool)이 있으면 수면 '츠' 가 붙는다.
+  //    엔진이 방아쇠 박자를 주지 않으므로(지속 호출) 누르고 있는 동안 0.45~0.75초마다 한 번씩 뿜는다. speed 가 크면 조금 더 자주.
+  spray: {
+    build(v) { v.sprayLp = biquad('lowpass', 7000, 0.5); v.sprayLp2 = biquad('lowpass', 8500, 0.5); v.sprayLp.connect(v.sprayLp2); v.sprayLp2.connect(v.out); },
+    update() {},
+    event(v, p, t) {
+      if (p.speed < 0.05) return 0.1;
+      const L = LEVEL.loop * TRIM.spray * rand(0.85, 1.1), dest = v.sprayLp, W = WET[p.mat] || WET.plaster, st = p.st;
+      const soakFace = W.absorb >= 0.8 && !(st && st.raw > 0.75);                   // 먹는 면 (흠뻑 젖은 면은 물막처럼)
+      const len = rand(0.12, 0.28) * (0.85 + 0.3 * p.speed), pan = rand(-0.12, 0.12);
+      to(v.sprayLp.frequency, soakFace ? 3600 : 7000, t, 0.03);                      // 먹는 면은 분사가 닿는 소리까지 먹먹하다
+      noiseHit({ t, f: rand(2200, 2800), q: 2, peak: 0.12 * L, a: 0.0006, tau: 0.003, pan, dest });                       // 방아쇠 '딸깍'
+      noiseHit({ t: t + 0.006, pink: true, f: rand(500, 700), q: 1.2, peak: 0.25 * L, a: 0.004, tau: 0.02, pan, dest });  // 펌프 '츄'
+      const t1 = t + rand(0.012, 0.02), fc = expRange(3200, 4200);
+      const env = [[0.006, 1], [len * 0.5, rand(0.7, 0.85)], [len, 0.25], [len + 0.05, 0]];
+      airStream({ t: t1, f: fc, f2: fc * rand(0.82, 0.92), q: 0.6, peak: (soakFace ? 0.45 : 0.55) * L, env, pan, dest });                    // 고운 분사 '칙-'
+      airStream({ t: t1, pink: true, f: fc * 0.45, q: 0.7, peak: 0.35 * L, env, pan, dest });                              // 분사의 몸통
+      // 안개가 면에 내려앉는다
+      const t2 = t1 + rand(0.06, 0.14), n = Math.round(rand(10, 18) * (0.7 + 0.3 * p.speed)), land = len + rand(0.15, 0.3);
+      const lo = soakFace ? 900 : 2800, hi = soakFace ? 2000 : 5500, A = (soakFace ? 0.16 : 0.34) * L;
+      for (let i = 0; i < n; i++) noiseHit({ t: t2 + Math.pow(Math.random(), 1.3) * land, f: expRange(lo, hi), q: soakFace ? 1.2 : rand(3, 6), peak: A * rand(0.3, 1), a: 0.0008, tau: rand(0.003, 0.008), pan: pan + rand(-0.2, 0.2), dest });
+      airStream({ t: t2, pink: soakFace, f: soakFace ? 1100 : 3800, q: 0.8, peak: (soakFace ? 0.4 : 0.28) * L, env: airEnv(0.04, land, 1.4), pan, dest });   // 내려앉는 '사르르'
+      if (st && st.pool > 0.1) airStream({ t: t2, f: rand(1800, 2400), q: 1.5, peak: 0.25 * L * st.pool, env: airEnv(0.03, land * 0.8, 1.6), pan, dest });   // 고인 물 수면 '츠'
+      return len + rand(0.3, 0.45) / (0.8 + 0.4 * p.speed);
     },
   },
 
@@ -2359,7 +2403,7 @@ const LOOPS = {
       const f = Math.min(3200, S0.f * 0.85) * (p.tool === 'knife' ? 1.2 : p.tool === 'nail' ? 1.1 : 1);
       to(v.sqBp.frequency, f * (0.95 + 0.1 * p.speed), t, 0.05);
       to(v.sqBp.Q, clamp(S0.q * (p.tool === 'knife' ? 1.6 : 1), 1.5, 12), t, 0.05);
-      to(v.sq.gain, steel ? s * (p.tool === 'knife' ? 0.6 : 1) * 0.9 * L : 0, t, 0.05);
+      to(v.sq.gain, steel ? s * 0.9 * L : 0, t, 0.05);
       to(v.rubBp.frequency, (tip === 'steel' ? 1200 : tip === 'plastic' ? 1000 : 750) * (S0.f / 2500), t, 0.05);
       to(v.rub.gain, s * (steel ? 0.15 : 0.35) * L, t, 0.05);
       to(v.wob.playbackRate, 0.4 + 1.2 * p.speed, t, 0.1);
@@ -2932,12 +2976,13 @@ const REC_SCRAPE = {
 };
 const REC_SANDWET = [['scrape:sandwet', 1, 1, 6000, 500, 1800, 3, 1.0, 1.0, 1.0]];
 // 도구 → [재생 속도, 세기, 밝기 배수]. 가는 촉일수록 높고 가늘게, 나무는 낮고 둔하게
-const REC_TOOL = { chisel: [1, 1, 1], knife: [1.06, 0.45, 0.4], woodchisel: [0.84, 0.45, 0.45], nail: [1.14, 0.42, 1.5], dualpick: [1.1, 0.8, 1.3], drill: [1.5, 0.4, 0.9], default: [1, 0.8, 1] };   // 밝기 배수는 대역 전체(위 끝·아래 끝·공명)를 같이 옮긴다
+const REC_TOOL = { chisel: [1, 1, 1], knife: [1.06, 0.5, 0.8], woodchisel: [0.84, 0.45, 0.45], nail: [1.14, 0.42, 1.5], dualpick: [1.1, 0.8, 1.3], drill: [1.5, 0.4, 0.9], default: [1, 0.8, 1] };   // 밝기 배수는 대역 전체(위 끝·아래 끝·공명)를 같이 옮긴다
 const REC_GRAIN = { scrape: 1, drill: 1 };   // 조각 층을 얹는 지속음 종류
 const REC_LEVEL = 2.3;                        // 긁기 조각 층의 기준 세기 (계측으로 맞춤 — 합성 층은 그만큼 0.85 배로 줄인다. 압축기의 자동 보정 이득을 감안한 값)
 function recScrapeRows(p) {
   const st = p.st, soak = st && st.kind !== 'film' ? st.k : 0;
   if (p.mat === 'sand' && soak > 0.5 && REC.pools['scrape:sandwet']) return REC_SANDWET;
+  if (steelOn(p) && recReady('steel:metal')) return null;   // 쇠 날 × 금속: 예전 금속 조각(7 kHz 대 쇳소리, 날카로움 의심) 대신 사용자 녹음이 쇠와 쇠 층에서 난다
   return REC_SCRAPE[p.mat] || null;
 }
 /** 지속음(긁기·전동 조각기) 위에 녹음 조각 하나를 겹친다. 다음 조각까지의 간격(초)을 돌려준다 — 조각끼리 조금씩 겹쳐 이어진다 */
@@ -2954,7 +2999,7 @@ function recGrain(v, p, kind, t) {
   const dark = (1 - 0.7 * soak) * Math.pow(0.5, p.depth || 0), jit = rand(0.9, 1.1);
   const lp = row[3] * T[2] * (0.75 + 0.3 * s) * dark * jit, hp = Math.max(60, row[4] * T[2] * (0.6 + 0.4 * dark) * jit);
   const eff = 0.5 + 0.5 * clamp01(p.eff);
-  const gain = row[2] * T[1] * (0.3 + 0.7 * Math.pow(s, 0.8)) * LEVEL.loop * TRIM.scrape * REC_LEVEL * (1 - 0.55 * soak) * slick * eff * rand(0.7, 1.1);
+  const gain = row[2] * T[1] * (0.3 + 0.7 * Math.pow(s, 0.8)) * LEVEL.loop * TRIM.scrape * REC_LEVEL * (1 - 0.55 * soak) * slick * eff * (drill ? 1 : scrapePairGain(p)) * rand(0.7, 1.1);
   if (!v.recBus) {                                // 조각 속의 튀는 순간(딱·틱)만 눌러 주는 압축기 — 고음 결은 그대로 둔다
     const c = ctx.createDynamicsCompressor();
     c.threshold.value = -24; c.knee.value = 6; c.ratio.value = 8; c.attack.value = 0.002; c.release.value = 0.09;
@@ -2966,6 +3011,86 @@ function recGrain(v, p, kind, t) {
 }
 /** 그 물성의 긁기 조각이 준비됐는가 (준비됐으면 합성 층을 조금 줄여 합친 음량을 지킨다) */
 function recScrapeOn(p) { const rows = recScrapeRows(p); return !!(rows && recReady(rows[0][0])); }
+
+// ───────────────────────── 쇠와 쇠 (금속 날 × 금속 면) — 2026-12-03 밤 ─────────────────────────
+// 사용자(골드바 키트의 금속 껍질을 칼로 긁다가): "칼 들었는데 금을 긁었는데 철소리가 안 난다? 철과 철끼리 만나는 건데"
+// 원인: 금속 껍질 긁기는 설정이 가장 작고(칼 p95 약 −31.6 dBFS, 다른 물성은 −20 안팎) 칼의 합성 음색이 낮아(중심 약 330 Hz) 둔한 '스윽'만 났다.
+// → 날이 금속인 도구가 금속 껍질(mat 'metal') 또는 금속 유물(relic 'metal')에 닿으면 이 층이 붙는다. 나무 정·붓·스펀지·손·양끝 도구(플라스틱)는 해당 없음.
+//   긁기 '치이익/끼릭': 3~8 kHz 의 좁은 잡음 공명 세 줄(서로 배음이 아님)이 날 떨림(채터 55~145 Hz)으로 잘게 끊기며 한 획씩 난다. 빠를수록 높고 세고 떨림이 빨라진다. 가끔 걸리는 '틱'.
+//   치기 '칭/팅': 서로 배음이 아닌 네 음이 0.08~0.2초에 꺼진다(얇은 껍질이라 길게 울리지 않는다).
+//   순음(사인) 삑 소리가 되지 않게 긁기는 잡음을 좁은 대역으로 거른 것만 쓰고, 9 kHz 위는 누르고, 음량은 다른 물성 긁기보다 작게 둔다.
+// 도구 → [음높이 배수, 세기, 획 길이 배수, 채터 배수]
+const STEEL_EDGE = {
+  knife: [1.0, 1.0, 1.0, 1.0],          // 얇은 날: 기준
+  chisel: [0.82, 1.1, 1.15, 0.8],       // 넓고 두꺼운 날: 낮고 굵게
+  nail: [1.32, 0.7, 0.8, 1.3],          // 뾰족한 끝: 높고 가늘게 긋는다
+  wirebrush: [1.45, 1.0, 0.4, 1.6],     // 가는 철사 여럿: 짧고 잘게
+  drill: [1.2, 0.8, 1.3, 2.2],          // 도는 날: 빠른 떨림
+};
+const STEEL_LEVEL = 0.3, STEEL_TING = 0.085;
+const STEEL_KINDS = { scrape: 1, wire: 1, drill: 1, scratch: 1, slide: 1 };
+function steelOn(p) { return !!STEEL_EDGE[p.tool] && p.mat === 'metal'; }   // 금속 유물 쪽은 유물 층(pump 의 RL)에서 따로 붙인다
+// 2026-12-03 밤 (사용자: "금속으로 금속을 긁는 소리 이거 섞어서 사용하면 될 듯" — 사용자 제공 녹음 3개, 0.12~0.25초, 중심 2.1~2.8 kHz)
+//   묶음 'steel:metal' (manifest lazy, 처음 쇠와 쇠가 만날 때 받는다). 한 획 안에 낱알 1~4개를 서로 다른 조각·시작점·피치(±)·길이로 겹쳐 잇는다.
+//   빠를수록 낱알이 촘촘하고 세고 조금 높다. 도구별로 대역을 옮긴다(얇은 칼·못은 900 Hz 아래 몸통을 덜어 가늘게, 굵은 정은 낮게 남긴다).
+//   녹음이 있으면 합성 공명(좁은 잡음 세 줄)은 STEEL_SYN_UNDER 배로 얇게 깐다. 받기 전·실패·샘플 끔이면 합성만 난다.
+const STEEL_REC_LEVEL = 0.5, STEEL_SYN_UNDER = 0.4;
+const STEEL_RELIC_K = 1.6;   // 금속 유물: 덮개 물성의 긁기 소리 밑에 묻히지 않게 (유물 면에 닿은 날이 내는 소리가 주인공)
+// 도구 → [재생 속도 배수, 아래 끝 Hz, 공명 Hz(배수 기준 3.4 kHz), 공명 dB]
+const STEEL_REC_TOOL = { knife: [1.06, 900, 1.0, 3], chisel: [0.9, 450, 0.8, 2], nail: [1.2, 1200, 1.25, 2], wirebrush: [1.25, 1400, 1.3, 1], drill: [1.12, 1000, 1.1, 2] };
+/** 한 획(len 초) 동안 녹음 낱알을 낸다. 냈으면 true */
+function steelRec(v, p, t, len, s, E, pan, dest) {
+  if (!recReady('steel:metal')) return false;
+  const R = STEEL_REC_TOOL[p.tool] || STEEL_REC_TOOL.knife;
+  const film = p.st ? p.st.k : 0;
+  let x = 0, n = 0;
+  while (x < len && n < 4) {
+    const rate = R[0] * (0.9 + 0.22 * s) * rand(0.92, 1.09);
+    const gl = Math.min(len - x + 0.03, rand(0.07, 0.2) * (1.1 - 0.3 * s));
+    const gain = STEEL_REC_LEVEL * (p.k || 1) * LEVEL.loop * TRIM.scrape * E[1] * (0.3 + 0.7 * Math.pow(s, 0.8)) * (1 - 0.35 * film) * (n ? rand(0.55, 0.95) : 1) * rand(0.8, 1.1);
+    const got = recPlay('steel:metal', { t: t + x, gain, rate, len: gl, offset: true, hp: R[1] * rand(0.9, 1.1), lp: 8000 * (1 - 0.3 * film), pk: [3400 * R[2] * rand(0.88, 1.12), R[3], 1.4], a: rand(0.004, 0.012), r: rand(0.02, 0.05), pan: pan + rand(-0.08, 0.08), dest });
+    if (!got) break;
+    n++; x += got * rand(0.45, 0.85) / (0.7 + 0.6 * s);
+  }
+  return n > 0;
+}
+/** 금속 날이 금속 면을 긋는 한 획. 다음 획까지의 간격(초)을 돌려준다 */
+function steelStroke(v, p, kind, t) {
+  const E = STEEL_EDGE[p.tool], drill = kind === 'drill';
+  const s = drill ? clamp01((p.speed - 0.35) / 0.3) * 0.7 : p.speed;
+  if (!E || s < 0.05) return 0.1;
+  if (!v.steelBus) { const lp = biquad('lowpass', 9000, 0.5); lp.connect(v.out); v.steelBus = lp; }
+  const dest = v.steelBus, st = p.st, film = st ? st.k : 0;
+  const len = rand(0.12, 0.34) * E[2] * (1.15 - 0.3 * s);
+  const g = STEEL_LEVEL * (p.k || 1) * LEVEL.loop * TRIM.scrape * E[1] * (0.25 + 0.75 * Math.pow(s, 0.8)) * (1 - 0.3 * film) * rand(0.7, 1.1);
+  const f0 = expRange(3000, 4300) * E[0] * (0.86 + 0.34 * s), rate = (55 + 90 * s) * E[3] * rand(0.85, 1.2);
+  const env = [], step = 1 / (2 * rate);
+  for (let x = step, i = 0; x < len; x += step, i++) { const bell = Math.pow(Math.sin(Math.PI * Math.min(1, x / len)), 0.6); env.push([x, bell * (i % 2 ? rand(0.25, 0.5) : rand(0.8, 1))]); }
+  env.push([len, 0]);
+  const pan = rand(-0.2, 0.2), part = [1, rand(1.34, 1.5), rand(1.86, 2.2)], lev = [1, 0.6, 0.34], bend = rand(0.93, 1.08);
+  const real = steelRec(v, p, t, len, s, E, pan, dest);                                                               // 사용자 녹음 낱알이 있으면 그것이 주인공, 합성 공명은 얇게
+  const syn = real ? STEEL_SYN_UNDER : 1;
+  for (let i = 0; i < 3; i++) { const f = Math.min(8200, f0 * part[i]); airStream({ t, f, f2: f * bend, q: rand(10, 16), peak: 3.2 * g * lev[i] * syn, env, pan, dest }); }
+  airStream({ t, f: Math.min(6500, f0 * 1.3), q: 0.8, peak: 0.22 * g * syn, env: airEnv(0.02, len, 1.2), pan, dest });      // 긋는 '치이' 바탕
+  let gap = len * rand(0.75, 1.25);
+  if (Math.random() < 0.18) {                                                                                         // 날이 걸렸다 튀는 '틱'
+    const tt = t + len + rand(0.01, 0.04), f = expRange(4200, 6200) * E[0];
+    toneHit({ t: tt, f, peak: 0.3 * g, a: 0.0015, tau: rand(0.012, 0.022), pan, dest });   // 걸림 '틱': 최고값이 튀지 않게 작고 조금 무르게
+    toneHit({ t: tt, f: f * rand(1.4, 1.55), peak: 0.15 * g, a: 0.0006, tau: 0.01, pan, dest });
+    gap += rand(0.06, 0.2);
+  } else if (Math.random() < 0.25) gap += rand(0.08, 0.25);
+  return gap;
+}
+/** 금속 날로 금속 면을 치거나 찌를 때의 짧은 '칭/팅' */
+function steelTing(tool, power, wet) {
+  const E = STEEL_EDGE[tool];
+  if (!E) return;
+  const t = ctx.currentTime + 0.005, amp = STEEL_TING * (0.4 + 0.6 * power) * LEVEL.strike * E[1] * rand(0.8, 1.1) * (1 - 0.25 * wet);
+  const d = group(rand(-0.15, 0.15), 0.9, false, 0, 9000);
+  const f0 = expRange(2500, 3500) * E[0], part = [1, rand(1.42, 1.52), rand(2.02, 2.16), rand(2.75, 2.95)], lev = [1, 0.6, 0.38, 0.2], tau = rand(0.03, 0.055);   // 얇은 껍질: 짧게 꺼지는 '칭' (길게 울리면 귀에 남고 음량이 오른다)
+  for (let i = 0; i < 4; i++) { const f = f0 * part[i]; if (f < 9000) toneHit({ t, f: f * rand(0.995, 1.005), peak: amp * lev[i], a: 0.0008, tau: tau / (1 + 0.5 * i), dest: d }); }
+  noiseHit({ t, f: Math.min(7000, f0 * 1.8), q: 3, peak: 1.2 * amp, a: 0.0005, tau: 0.004, dest: d });                 // 날이 닿는 순간
+}
 
 // 합성 긁기의 변형 네 가지 — 덩어리 2~5개마다 직전 것을 피해 바꾼다.
 //   0 보통 · 1 결 따라 길게 밀기(밝고 매끈, 덩어리 길게) · 2 걸렸다 풀림(짧게 끊기고 풀릴 때 '틱') · 3 굵은 알갱이(낮고 거칠게, 알갱이 많이)
@@ -3048,6 +3173,11 @@ function stateEvent(v, p, kind, t) {
 /** 지속음의 덩어리·알갱이들을 조금 앞서서 예약한다 */
 function pump() {
   if (!ctx) return;
+  if (RL.on && LP.voices.relic && RL.p.relic === 'metal' && STEEL_EDGE[RL.p.tool]) {   // 쇠 날이 금속 유물을 긋는다
+    const rv = LP.voices.relic, n3 = ctx.currentTime, rp = { tool: RL.p.tool, speed: Math.min(1, RL.p.speed * 1.6), st: null, k: STEEL_RELIC_K };
+    if (!(rv.nextM >= n3)) rv.nextM = n3 + Math.random() * 0.05;
+    for (let guard = 0; rv.nextM < n3 + 0.09 && guard < 3; guard++) rv.nextM += Math.max(0.05, steelStroke(rv, rp, 'scrape', Math.max(rv.nextM, n3 + 0.003)));
+  }
   if (RL.on && LP.voices.relic) {                 // 유물 긁힘 층
     const v = LP.voices.relic, now = ctx.currentTime;
     if (v.nextT < now) v.nextT = now + Math.random() * 0.03;
@@ -3060,6 +3190,11 @@ function pump() {
     const n0 = ctx.currentTime;
     if (!(v.nextS >= n0)) v.nextS = n0 + Math.random() * 0.12;
     for (let guard = 0; v.nextS < n0 + 0.09 && guard < 4; guard++) v.nextS += Math.max(0.05, stateEvent(v, LP.p, kind, Math.max(v.nextS, n0 + 0.003)));
+  }
+  if (v && STEEL_KINDS[kind] && steelOn(LP.p)) {   // 2026-12-03 밤: 쇠와 쇠 (금속 날 × 금속 껍질·금속 유물)
+    const n2 = ctx.currentTime;
+    if (!(v.nextM >= n2)) v.nextM = n2 + Math.random() * 0.05;
+    for (let guard = 0; v.nextM < n2 + 0.09 && guard < 3; guard++) v.nextM += Math.max(0.05, steelStroke(v, LP.p, kind, Math.max(v.nextM, n2 + 0.003)));
   }
   if (v && REC_GRAIN[kind]) {                     // 2026-12-03 오후: 실제 녹음 조각 층 (긁기·전동 조각기)
     const n1 = ctx.currentTime;
@@ -3091,6 +3226,7 @@ function setLoopImpl(kind, params) {
   if (kind === 'drill' && o0.tool === 'ultrasonic') kind = 'sonic';            // 초음파 세척기: 전용 소리 (엔진이 아직 loop:'drill' 로 불러도 된다)
   else if (kind === 'drill' && o0.tool === 'airscribe') kind = 'scribe';       // 프리미엄 도구 전용 소리 (엔진이 빌린 kind 로 불러도 전환)
   else if (kind === 'air' && o0.tool === 'steamer') kind = 'steam';
+  else if (kind === 'water' && o0.tool === 'sprayer') kind = 'spray';           // 2026-12-03 밤: 분무기 (엔진이 setLoop('water', {tool:'sprayer'}) 로 부른다)
   else if (kind === 'sonic' && o0.tool === 'laser') kind = 'laser';
   if (kind === 'scrape' && (o0.react === 'mark' || o0.react === 'bounce' || (typeof o0.eff === 'number' && o0.eff <= 0.06))) kind = 'slide';   // 미끄러짐
   else if ((kind === 'scrape' || kind === 'wire') && o0.react === 'scratch') kind = 'scratch';               // 긁힘(Z): 표면 물성별 '끽'
@@ -3100,6 +3236,7 @@ function setLoopImpl(kind, params) {
   // 유물만 긁는 중 (relic 은 있고 덮개 효율·반응 정보가 없다 = game.js 의 res.scratch 단독 호출): 덮개 소리는 내지 않는다
   if (o0.relic && typeof o0.eff !== 'number' && !o0.react) {
     if (LP.active) { const old = LP.voices[LP.active]; LP.active = null; if (old) voiceOff(old, now0); }
+    if (OFF.on) pump();   // 계측(오프라인 렌더)에는 타이머가 없어 여기서 한 번 민다
     return;
   }
   const now = now0, p = LP.p, o = params || {};
@@ -3109,7 +3246,7 @@ function setLoopImpl(kind, params) {
   if (typeof o.col === 'string' && TUNE.mat[o.col]) p.mat = o.col;   // 2026-12-03: 효율 열 물성(자갈). 선택 인자
   p.wet = clamp01(num(o.wet, 0));
   // 2026-12-03 상태 세분화: 도구가 표면을 건드리는 종류는 물성이 물을 먹는 만큼만 둔해지고(암석·금속·도색은 거의 그대로), 젖은 층 사건이 따로 붙는다
-  p.st = wetState(p.mat, p.wet, o.pool); p.floor = !!o.floor; p.depth = clamp01(num(o.depth, 0)); p.pool = p.st.pool; p.airKind = o.airKind; p.dust = o.dust;
+  p.st = wetState(p.mat, p.wet, o.pool); p.floor = !!o.floor; p.depth = clamp01(num(o.depth, 0)); p.pool = p.st.pool; p.airKind = o.airKind; p.dust = o.dust; p.relicMat = typeof o.relic === 'string' ? o.relic : '';
   if (STATE_KINDS[kind]) p.wet = p.st.w;
   p.mode = typeof o.mode === 'string' ? o.mode : '';
   p.eff = typeof o.eff === 'number' && isFinite(o.eff) ? o.eff : 1;   // 상성 정보가 없으면 보통(1)
@@ -4008,6 +4145,7 @@ export const audio = {
     // 2026-12-03 상태 세분화: info.col(효율 열 물성 — 자갈), info.pool(고인 물 0..1), info.depth(파인 깊이 0..1), info.floor(블록 바닥) 는 모두 선택 인자
     const wr = clamp01(num(wet, 0));
     if (inf && typeof inf.col === 'string' && TUNE.mat[inf.col]) matId = inf.col;
+    if (STEEL_EDGE[toolId] && (matId === 'metal' || (inf && inf.relic === 'metal'))) steelTing(toolId, pw * (matId === 'metal' ? 1 : 0.6), wr);   // 쇠와 쇠: 짧은 '칭'
     if (toolId === 'dropper') { synthDrop(matId, pw, wr); return; }    // 스포이드 물방울 하나 (녹음 없음). 젖음 원래 값(고임 판단)을 쓴다
     const st = wetState(matId, wr, inf ? inf.pool : 0), w = st.w;      // w = 물성이 물을 먹는 만큼만 둔해지는 유효 젖음
     if (toolId === 'hand') { synthHand(matId, pw, w, st); return; }    // 손가락으로 떼어 내기·부러뜨리기 (녹음 없음)

@@ -573,6 +573,20 @@ export class Fx {
     }
   }
 
+  /** 분무기 안개 (2026-12-03): 노즐에서 고운 물방울이 원뿔로 퍼져 반경 radius 안에 고르게 내려앉는다 + 아주 옅은 흰 안개.
+   *  입자 수는 한 번에 18 안팎으로 묶고, 파티클이 많으면 줄인다 (모바일). lift = 도구를 든 정도 0..1 (높을수록 넓게 퍼지며 내려옴) */
+  mist(x, y, radius, lift = 1) {
+    x = this.bx(x); y = this.by(y); radius /= this.k;
+    let n = 18;
+    if (this.p.length > MAX_PARTICLES - 80) n = 6;
+    const z0 = 10 + 10 * lift;
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, TAU), d = radius * Math.sqrt(Math.random()), dur = rand(0.28, 0.5);
+      this._push({ t: 'drop', x: x + rand(-1.5, 1.5), y: y + rand(-1.5, 1.5), z: z0 * rand(0.7, 1.1), vx: Math.cos(a) * d / dur, vy: Math.sin(a) * d / dur, vz: rand(-10, 25), life: 1, dur, r: rand(0.35, 0.8) });
+    }
+    if (this.p.length < MAX_PARTICLES - 40) for (let i = 0; i < 2; i++) this._push({ t: 'puff', x: x + rand(-radius, radius) * 0.3, y: y + rand(-radius, radius) * 0.3, vx: rand(-12, 12), vy: rand(-12, 12) - 4, r: radius * rand(0.25, 0.4), gr: radius * rand(0.9, 1.3), life: 1, dur: rand(0.5, 0.8), a: 0.07, col: [0.93, 0.96, 1.0] });
+  }
+
   /** 물이 표면에 떨어질 때 튀는 작은 방울 (위로 튀어 올랐다 떨어진다) */
   splash(x, y, n = 3, spread = 1) {
     x = this.bx(x); y = this.by(y);

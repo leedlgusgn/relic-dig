@@ -39,6 +39,15 @@ const THIN_FILM = 0.03, THIN_FILM_RATE = 0.0035, THIN_HARD = new Set(['sandstone
 // 긁힘(Z) 결과의 물성: 파편 연출(fx.js)이 덩어리 대신 고운 가루만 내도록 표시를 단 사본 (id·effCol 등은 그대로)
 const SCRATCH = new WeakMap();
 const scratchOf = (m) => { let s = SCRATCH.get(m); if (!s) { s = { ...m, scratch: true }; SCRATCH.set(m, s); } return s; };
+// 긁기 속도 상한 (칸/초): 효율이 낮을수록 도구 끝이 표면에서 미끄러져, 그보다 빨리 문질러도 더 깎이지 않는다.
+// 효율 SCRAPE_V_E[0] 이하 = SCRAPE_V[0], SCRAPE_V_E[1] 이상 = SCRAPE_V[1], 사이는 부드럽게 (2026-12-03 허들, 조선 백자 마른 석고 × 나무 정 끌기 실측)
+export const SCRAPE_V = [320, 1800], SCRAPE_V_E = [0.3, 0.85];
+export function scrapeVcap(e) { const t = Math.max(0, Math.min(1, (e - SCRAPE_V_E[0]) / (SCRAPE_V_E[1] - SCRAPE_V_E[0]))); return SCRAPE_V[0] + (SCRAPE_V[1] - SCRAPE_V[0]) * t * t * (3 - 2 * t); }
+// 분무기의 고운 물이 깊이 스며 오래 가는 물성 (흡수하는 굳은 물성). 마를 때 soak 만큼 늦게 마른다
+const SPRAY_SOAK = new Set(['plaster', 'softplaster', 'sandstone']);
+const SOAK_SLOW = 0.65;   // soak 1 일 때 마르는 속도를 이만큼 줄인다 (물컵만 부은 석고보다 오래 젖어 있다)
+// 젖어 뭉개지며 긁힌 흙이 홈 양옆 둔덕으로 밀리는 몫 (전 0.45). 2026-12-03 허들: 적신 흙이 마른 흙보다 잘 파이게 (밀려난 흙을 다시 긁느라 젖은 효율이 깎여 먹히던 문제)
+const SMEAR_PUSH = 0.28;
 const thinOK =(c, m) => c.eff > 0 || (c.react === 'U' && !NO_THIN.has(m.effCol || m.id));
 
 export class Field {
@@ -349,7 +358,8 @@ export class Field {
     });
     res.removed += removed;
     if (removed > 0 && !dent) {
-      const add = removed * 0.55 / (4.9 * R2 * 0.64);
+      // 둘레로 밀려 올라오는 몫: 흘러내리는 흙·모래·진흙은 55%, 젖은 석고처럼 흐르지 않는 물성은 눅눅한 부스러기로 떨어져 나가 20% 만 (2026-12-03 허들: 적신 석고를 정으로 쳤을 때 오히려 덜 파이던 문제)
+      const add = removed * (res.mat && !(res.mat.flow > 0) ? 0.2 : 0.55) / (4.9 * R2 * 0.64);
       const Ro = R * 1.6;
       this._forBox(cx, cy, Ro, (i, x, y) => {
         const d = Math.hypot(x - cx, y - cy);
@@ -469,7 +479,8 @@ export class Field {
       const mi = this.matIdx(i, h), m = this.mats[mi];
       let c = compat(tool, m, S[i4 + 2], tool.grind ? 'use' : 'drag');
       // 나무 정 등 안전한 도구(dmg 0)로 유물 바로 위 얇은 사암·돌 막을 긁으면 조금씩 떼어진다 (QA D-01·D-02)
-      if (!(dmg > 0) && this.mask[i] && h - fl < THIN_FILM && THIN_HARD.has(m.effCol || m.id) && c.eff < 0.3) c = { eff: 0.3, react: 'P' };
+      let film = false;
+      if (!(dmg > 0) && this.mask[i] && h - fl < THIN_FILM && THIN_HARD.has(m.effCol || m.id) && c.eff < 0.3) { c = { eff: 0.3, react: 'P' }; film = true; }
       // 효과 0(튕김·미끄러짐 자국): 높이 그대로
       if (c.eff <= 0.02 || c.react === 'B' || c.react === 'M' || c.react === 'T' || c.react === 'U') {
         res.blocked = (res.blocked || 0) + 1; res.blockMat = m; if (c.react === 'M') res.mark = (res.mark || 0) + 1; return;
@@ -477,6 +488,8 @@ export class Field {
       if (c.react === 'Z' && fall < 0.55) return;   // 긁힘은 도구 끝 폭만큼 가늘게
       let e = c.eff;
       res.effSum = (res.effSum || 0) + e; res.effN = (res.effN || 0) + 1; res.react = c.react;
+      // 긁는 속도 포화 (2026-12-03 허들): 잘 안 드는 조합(효율 낮음)은 빨리 문질러도 겉만 미끄러진다 → 초당 깎는 양에 상한
+      if (this.scrapeV > 0 && !film) e *= Math.min(1, scrapeVcap(e) / this.scrapeV);   // 유물 위 얇은 사암·돌 막을 안전한 도구로 마무리하는 예외(QA D-01·D-02)는 그대로
       // 금속 껍질은 긁기·갈기에도 한 번에 뚫리지 않는다 (QA D-08): 칸마다 누적 작업량으로 찌그러짐 → 금 → 뚫림
       if (m.id === 'metal') {
         const W = this.mwear || (this.mwear = new Float32Array(N * N));
@@ -507,7 +520,7 @@ export class Field {
         ring.push(i, Math.sin(Math.PI * (d - r) / (Ro - r)));
       });
       let wsum = 0; for (let k = 1; k < ring.length; k += 2) wsum += ring[k];
-      if (wsum > 0) { const k0 = smear * 0.45 / wsum; for (let k = 0; k < ring.length; k += 2) { const i = ring[k]; S[i * 4] = Math.max(S[i * 4], this.mask[i] ? this.A[i] : 0) + k0 * ring[k + 1]; } }
+      if (wsum > 0) { const k0 = smear * SMEAR_PUSH / wsum; for (let k = 0; k < ring.length; k += 2) { const i = ring[k]; S[i * 4] = Math.max(S[i * 4], this.mask[i] ? this.A[i] : 0) + k0 * ring[k + 1]; } }
     }
     this.mark(cx - Ro - 1, cy - Ro - 1, cx + Ro + 1, cy + Ro + 1);
     if (this.hasFlow) this.markFlow(Math.floor(cx - r - 3), Math.floor(cy - r - 3), Math.ceil(cx + r + 3), Math.ceil(cy + r + 3));
@@ -697,6 +710,38 @@ export class Field {
     });
     this.markWet(cx, cy, r * 1.3, true);
     this.mark(cx - r * 1.3 - 1, cy - r * 1.3 - 1, cx + r * 1.3 + 1, cy + r * 1.3 + 1);
+  }
+
+  // ───────────────────────── 분무기: 고운 물안개 (2026-12-03 사용자 지시) ─────────────────────────
+  /** 한 번 뿌리기(puff = 그만큼의 초). 넓고 얕게, 가장자리까지 고르게 적신다. 깎거나 씻어 내리지 않고, 물이 고이지 않는다(W ≤ 1).
+   *  흡수하는 굳은 물성(석고·무른 석고·사암, SOAK)에는 물컵보다 깊이 스며 오래 젖어 있다 → soak 가 마르는 속도를 늦춘다.
+   *  물을 먹지 않는 면(금속·도색·암석·도자기 유물)에는 고운 물방울로 맺히기만 한다(W ≤ spray.bead, 물러지지 않음: compat 가 흡수율을 곱한다).
+   *  먼지는 날리지 않고 젖어 가라앉는다 (조금만 씻긴다). res.soak = 스민 칸, res.bead = 맺히기만 한 칸 */
+  sprayAt(cx, cy, r, puff, tool, res) {
+    const S = this.S, sp = tool.spray, SK = this.soak || (this.soak = new Float32Array(N * N));
+    const ci = Math.max(0, Math.min(N - 1, Math.round(cy))) * N + Math.max(0, Math.min(N - 1, Math.round(cx)));
+    const hc = S[ci * 4];
+    res.mat = this.mats[hc > this.floorAt(ci) + 0.002 ? this.matIdx(ci, hc) : 0];
+    this._forDisc(cx, cy, r, (i, fall) => {
+      // 안개는 원뿔 안에서 고르게 내려앉는다: 바깥 1/4 만 옅어지고, 셀 단위로 아주 옅은 얼룩
+      const k = Math.min(1, fall * 3) * (0.8 + 0.4 * this.rnd[this.vor.fine.id[i]]);
+      const i4 = i * 4, a = this.absorbAt(i);
+      let w = S[i4 + 2];
+      if (w >= 1) { /* 이미 흠뻑(또는 물컵이 고인 물) — 건드리지 않는다 */ }
+      else if (a < 0) w = Math.min(0.35, w + puff * sp.wet * 0.3 * k);   // 블록 밖 천: 살짝
+      else if (a < 0.5) { w = Math.min(sp.bead, w + puff * sp.wet * k); res.bead = (res.bead || 0) + 1; }
+      else {
+        const h = S[i4], m = h > this.floorAt(i) + UNDER + 0.002 ? this.mats[this.matIdx(i, h)] : null;
+        const deep = m && SPRAY_SOAK.has(m.effCol || m.id);
+        w = Math.min(1, w + puff * sp.wet * k * (deep ? sp.soakBoost : 1) * a);
+        if (deep) { SK[i] = Math.min(1, SK[i] + puff * sp.soak * k); res.soak = (res.soak || 0) + 1; }
+      }
+      S[i4 + 2] = w;
+      const d = S[i4 + 1];
+      if (d > 0.002) { const take = d * Math.min(0.4, puff * sp.dust * k); S[i4 + 1] = d - take; res.dust += take; }
+    });
+    this.markWet(cx, cy, r);
+    this.mark(cx - r - 1, cy - r - 1, cx + r + 1, cy + r + 1);
   }
 
   // ───────────────────────── 맨손: 뜯기·부러뜨리기 ─────────────────────────
@@ -1097,9 +1142,16 @@ export class Field {
     const dec = 0.012 * this.dryAcc / 0.6; this.dryAcc = 0;
     const wr = this.wetRect || { x0: 0, y0: 0, x1: N - 1, y1: N - 1 };
     let any = false;
+    const SK = this.soak;
     for (let y = wr.y0; y <= wr.y1; y++) for (let x = wr.x0; x <= wr.x1; x++) {
-      const i4 = (y * N + x) * 4 + 2, w = S[i4];
-      if (w > 0) { any = true; if (w <= 1) S[i4] = w > dec ? w - dec : 0; }
+      const i = y * N + x, i4 = i * 4 + 2, w = S[i4];
+      if (w > 0) {
+        any = true;
+        // 분무기로 깊이 스민 칸(soak)은 천천히 마른다. soak 도 같이 줄어든다
+        let d = dec;
+        if (SK && SK[i] > 0) { d *= 1 - SOAK_SLOW * SK[i]; SK[i] = Math.max(0, SK[i] - dec * 0.6); }
+        if (w <= 1) S[i4] = w > d ? w - d : 0;
+      }
     }
     this._slumpFilm(wr);
     this.mark(wr.x0, wr.y0, wr.x1, wr.y1);

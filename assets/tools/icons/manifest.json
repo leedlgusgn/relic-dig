@@ -21,6 +21,7 @@
     "ultrasonic": {"file": "ultrasonic.webp", "crop": [128, 72, 567], "fill": 0.68},
     "airscribe": {"file": "airscribe.webp", "crop": [120, 19, 621], "fill": 0.743},
     "steamer": {"file": "steamer.webp", "crop": [127, 65, 576], "fill": 0.69},
-    "laser": {"file": "laser.webp", "crop": [122, 75, 577], "fill": 0.691}
+    "laser": {"file": "laser.webp", "crop": [122, 75, 577], "fill": 0.691},
+    "sprayer": {"file": "sprayer.webp", "crop": [-2, 86, 659], "fill": 0.789}
   }
 }

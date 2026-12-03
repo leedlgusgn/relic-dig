@@ -233,7 +233,7 @@ void main(){
   base = mix(vec3(dot(base, vec3(0.3333))), base, 1.0 + 0.28*dig);
   // 젖으면 색이 짙어지고 번들거린다 (흙·진흙은 더 뚜렷하게)
   // 유물 위에 얇게 남은 막은 젖어도 덜 어둡다 (얇은 막은 비쳐 보인다)
-  float thinF = (A > 0.004) ? 1.0 - smoothstep(0.004, 0.07, cover) : 0.0;
+  float thinF = smoothstep(0.002, 0.008, A)*(1.0 - smoothstep(0.004, 0.07, cover));   // A>0.004 로 딱 자르면 유물 윤곽에 격자 계단이 생긴다
   float Wv = W*(1.0 - 0.55*thinF*(1.0 - W));   // 마른 얇은 막만 덜 어둡게 (젖은 얇은 막은 반투명으로 처리: 아래 mAlpha)
   // 젖은 갈색: 마른 색보다 명도 약 30% 낮고 채도는 조금 높게 (예전 0.56 배는 먹물처럼 검게 보였다)
   // 모래·흙처럼 알갱이 사이 공기가 빛을 흩던 물성은 젖으면 더 많이 어두워진다
@@ -344,7 +344,15 @@ void main(){
     aOff = max(aOff, smoothstep(0.002, 0.022, g0sm)*mix(1.0, smoothstep(0.15, 0.55, g0sm/max(g0max, 1e-4)), smoothstep(0.05, 0.15, g0max)));
   }
   // 유물 가장자리(A 가 0 으로 떨어지는 곳)에서 두 판정을 칸 단위로 갈아타면 계단이 보인다 → A 로 부드럽게 섞는다
-  float mAlpha = mix(aOff, aOn, smoothstep(0.002, 0.03, A));
+  // 2026-12-03 (사용자 지적 "동전 그래픽 겁나 깨져 있네"): A 는 384 격자(유물 마스크 밖은 0 으로 잘림)라 확대하면 윤곽이 계단으로 보였다.
+  // 유물 둘레에서는 윤곽을 고해상도 컬러 그림의 알파(1024~2048)로 정한다. 덮개 판정은 반 칸 넓힌 유물 높이(Ae)로 해서
+  // 그림 윤곽이 격자 마스크보다 반 칸 바깥에 있어도 덮개로 가려지지 않게 한다.
+  float Ae = max(A, max(max(texture(uStatic, uv + vec2(0.75*e, 0.0)).r, texture(uStatic, uv - vec2(0.75*e, 0.0)).r), max(texture(uStatic, uv + vec2(0.0, 0.75*e)).r, texture(uStatic, uv - vec2(0.0, 0.75*e)).r)))*ins;
+  float coverE = coverS - (Ae - A);
+  float aOnE = clamp(mix(smoothstep(0.0, 0.03, coverE), smoothstep(0.0, 0.11, coverE)*smearN, W), 0.0, 1.0);
+  float artA = texture(uArt, uv).a*ins;
+  float wArtE = mix(smoothstep(0.002, 0.03, A), smoothstep(0.2, 0.62, artA), smoothstep(0.002, 0.012, Ae));
+  float mAlpha = mix(aOff, aOnE, wArtE);
 
   // 바닥(테이블)
   vec3 tab = tableColor(px, uv, tuv, tex);
@@ -418,7 +426,7 @@ void main(){
   vec3 under = mix(tab, ac, art.a);
 
   // 마른 얇은 잔여 조각: 가장자리로 갈수록 얇아져 조금 어둡고(그늘진 옆면), 가운데는 두께만큼 밝다
-  float edgeThin = (A > 0.004) ? (1.0 - smoothstep(0.004, 0.04, cover))*(1.0 - W) : 0.0;
+  float edgeThin = smoothstep(0.002, 0.008, A)*(1.0 - smoothstep(0.004, 0.04, cover))*(1.0 - W);
   col *= 1.0 - 0.18*edgeThin;
   vec3 c = mix(under, col, mAlpha*ins);
   // 고인 물: 아래 색을 조금 더 짙게 하고 반사를 더한다

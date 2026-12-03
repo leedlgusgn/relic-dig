@@ -622,6 +622,20 @@
         "file": "rec_drill_motor_04",
         "gain": 1
       }
+    ],
+    "steel:metal": [
+      {
+        "file": "rec_steel_metal_01",
+        "gain": 1
+      },
+      {
+        "file": "rec_steel_metal_02",
+        "gain": 1
+      },
+      {
+        "file": "rec_steel_metal_03",
+        "gain": 1
+      }
     ]
   },
   "lazyNote": "실제 녹음 조각 묶음(2026-12-03). 게임을 열 때 받지 않고, 그 묶음을 처음 쓸 때 js/audio.js 가 파일을 받는다. 출처는 licenses/sfx.md."

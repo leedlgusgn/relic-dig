@@ -4,7 +4,7 @@ import { Field, DMG_LEVELS, FOUND_FRAC } from './field.js';
 import { Renderer } from './render.js';
 import { Fx, drawGlow } from './fx.js';
 import { TOOLS, toolFor } from './tools.js';
-import { REACT_NAME, STEEL, toolKey, matCol, compat } from './compat.js';
+import { REACT_NAME, STEEL, toolKey, matCol, compat, absorbOf } from './compat.js';
 import { recommendTools, verifyAdvice, bestUse, REC_MIN } from './advice.js';
 import { t, has, applyI18n } from './i18n.js';
 
@@ -19,6 +19,10 @@ const matLabel = (mat) => nb(t('mat.' + (mat.effCol === 'gravel' ? 'gravel' : ma
 const STEAM_COL = [0.97, 0.97, 0.96];   // 증기 분사기 김 (가루 구름 그림을 흰색으로)
 const SMOKE_COL = [0.62, 0.6, 0.58];    // 레이저가 태운 자리의 가는 연기
 const TIP_GAP = 8;              // 같은 도구×물성 안내는 처음 2회 뒤로는 이 간격(초)으로만
+// 물성별 허들 안내 (2026-12-03)
+const HURDLE_DRY = new Set(['plaster', 'softplaster', 'soil', 'sand']);   // 문구가 '마른 ○○'라서 젖어 있을 때는 쓰지 않는 물성
+const SOAK_FIRST = new Set(['plaster', 'softplaster', 'sandstone']);      // 적시기 도구로 분무기를 먼저 권하는 굳은 물성
+const WEAK_EFF = 0.4;                                                      // 적셔도 나아지지 않는데 효율이 이보다 낮으면 '잘 안 듭니다'
 const DEV_LOG = 'dig.devlog.v1';   // 개발용: 한 판 소요 시간 기록 (localStorage)
 // 바닥 그림에서 비어 있는 작업 면의 위치 (그림에 대한 비율). 키트 정의의 matRect 로 덮어쓸 수 있다
 const MAT_DEFAULT = { x: 0.2933, y: 0.19, w: 0.4134, h: 0.62 };   // dig_<키트>.webp: 가운데 정사각, 높이의 62%
@@ -474,7 +478,7 @@ export class DigSession {
     this.shake = Math.max(this.shake, (big ? 4.5 : 1.6 + amt) * (react === 'S' || react === 'D' ? 0.6 : react === 'Z' ? 0.35 : 1));
     if (navigator.vibrate && this.ptr.type === 'touch') { try { navigator.vibrate(big ? 18 : 8); } catch { /* 무시 */ } }
     if (res.eff < 0.25) this.compatWeak(mat, 'tap', 1);
-    else this.waterTip(mat, 'tap', 0.6, wetAt);
+    else this.effTip(mat, 'tap', res.eff, 0.6, wetAt);
     if (!res.hitArt) this.wideTip(g);
     if (res.hitArt) { this.lastDmg = tool; this.lastDmgKind = 'strike'; }
     if (res.hitArt) { this.hitHint(); this.shake = Math.max(this.shake, 3); }
@@ -523,8 +527,42 @@ export class DigSession {
     const a = this.advise('compat', { mat, wet: this.field.info(g.x, g.y).wet, nearArt: this.nearArtAt(g.x, g.y), exclude: [this.tool.id] });
     const vars = { tool: nb(t('tool.' + this.tool.id + (this.tool.end === 'brush' ? '.brush' : ''))), mat: matLabel(mat), rec: a.rec };
     this.tipEl.dataset.kind = level;   // 'none'(효과 없음) | 'weak'(약함) — 모양은 UI 가 정한다
+    // 물성별 허들 안내 (2026-12-03): 그 물성의 성질 한 줄(왜 안 되는지) + 할 일 한 줄. 적시면 지금 도구가 잘 드는 물성이면 '적셔라'
+    const wetHere = this.field.info(g.x, g.y).wet, why = this.hurdleReason(mat, wetHere);
+    if (why) {
+      const act = this.soakHelps(mat, mode, wetHere) ? this.soakAct(mat)
+        : a.ids.length ? t(a.careful ? 'msg.hurdle.useCare' : 'msg.hurdle.use', vars) : a.pack ? t('msg.loadout.pack', { rec: a.pack }) : '';
+      this.showTip(act ? why + ' ' + act : why);
+      return;
+    }
     // 듣는 도구가 가방 밖에만 있으면 '다음 판에는 ○○를 챙겨 보세요' 를 붙인다 (도구 가방)
     this.showTip(t(`msg.compat.${level}${a.ids.length ? (a.careful ? 'Care' : 'Rec') : ''}`, vars) + (a.pack ? ' ' + t('msg.loadout.pack', { rec: a.pack }) : ''));
+  }
+
+  /** 그 물성이 왜 지금 방법으로 잘 안 되는지 한 줄 (msg.hurdle.<열>[.wet]). 마른 쪽 문구는 이미 젖어 있으면 쓰지 않는다. 없으면 '' */
+  hurdleReason(mat, wet) {
+    const col = matCol(mat), wk = `msg.hurdle.${col}.wet`, dk = `msg.hurdle.${col}`;
+    if (wet > 0.5) { if (has(wk)) return t(wk); if (HURDLE_DRY.has(col)) return ''; }
+    return has(dk) ? t(dk) : '';
+  }
+  /** 지금 도구가 그 물성을 적시면 훨씬 잘 드는가 (마른 효율의 1.25배 이상, 0.3 이상, 물을 먹는 물성) */
+  soakHelps(mat, mode, wet = 0) {
+    if (wet > 0.3 || absorbOf(mat) < 0.5) return false;
+    const dry = compat(this.tool, mat, 0, mode).eff, soaked = compat(this.tool, mat, 1, mode);
+    return soaked.eff >= dry * 1.25 && soaked.eff >= 0.3 && !'BMTU'.includes(soaked.react);
+  }
+  /** 적시기 도구: 석고·사암처럼 굳은 물성은 분무기 먼저, 흙·모래·진흙은 물컵 먼저. 가방에 있는 것 → 없으면 '다음 판에 챙기세요' */
+  soakAct(mat) {
+    const order = SOAK_FIRST.has(matCol(mat)) ? ['sprayer', 'water', 'dropper'] : ['water', 'sprayer', 'dropper'];
+    const bag = this.o.loadout ? this.o.loadout() : null;
+    const id = order.find((x) => TOOLS[x] && (!bag || bag.includes(x)));
+    if (id) { if (this.o.onRecommend) this.o.onRecommend([id]); return t('msg.hurdle.soak', { rec: nb(TOOLS[id].name) }); }
+    return t('msg.hurdle.soakPack', { rec: nb(TOOLS[order[0]].name) });
+  }
+  /** 긁기·타격 뒤 안내: 아주 약하면(0.25 미만, 또는 0.4 미만인데 적셔도 나아지지 않음) 약함 안내, 적시면 잘 드는 마른 물성이면 '적셔라' */
+  effTip(mat, mode, eff, dt, wet) {
+    if (eff < 0.25 || (eff < WEAK_EFF && !this.soakHelps(mat, mode, wet ?? this.field.info(this.last.x, this.last.y).wet))) this.compatWeak(mat, mode, dt);
+    else this.waterTip(mat, mode, dt, wet);
   }
 
   /** 마른 흙·모래·석고처럼 적시면 지금 도구가 훨씬 잘 듣는 물성을 한동안 마른 채 파고 있으면 "물을 부으면 잘 파져요" (물성마다 한 번).
@@ -550,16 +588,16 @@ export class DigSession {
 
   waterTip(mat, mode, dt, wet) {
     const col = matCol(mat);
-    if (this.waterTold[col]) return;
     if (wet === undefined) wet = this.field.info(this.last.x, this.last.y).wet;
-    if (wet > 0.3) return;
-    const dry = compat(this.tool, mat, 0, mode).eff, soaked = compat(this.tool, mat, 1, mode);
-    if (!(soaked.eff >= dry * 1.25 && soaked.eff >= 0.3) || 'BMTU'.includes(soaked.react)) return;
+    if (!this.soakHelps(mat, mode, wet)) return;
     const held = this.dryT[col] = (this.dryT[col] || 0) + dt;
     if (held < 4) return;
-    this.waterTold[col] = true;
-    this.hint('water', t('msg.advice.water', { mat: matLabel(mat) }), 0);
-    if (this.o.onRecommend) this.o.onRecommend(['water']);
+    // 물성마다 한 판에 3번까지, 20초 간격 (처음엔 4초 파고 나서). 2026-12-03 전: 물성마다 한 번뿐이라 마른 채 계속 파도 다시 알려 주지 않았다
+    const n = this.waterTold[col] || 0, last = this.tipT['water|' + col];
+    if (n >= 3 || (last !== undefined && this.time - last < 20)) return;
+    this.waterTold[col] = n + 1; this.tipT['water|' + col] = this.time; this.dryT[col] = 0;
+    const why = this.hurdleReason(mat, wet);
+    this.hint('water', (why ? why + ' ' : '') + this.soakAct(mat), 0);
   }
 
   // ───────── 도구 추천 (모든 안내가 이 경로만 쓴다: js/advice.js) ─────────
@@ -576,14 +614,18 @@ export class DigSession {
     const nameList = (list) => { const names = list.slice(0, 2).map((id) => nb(TOOLS[id].name)); return names.length > 1 ? t('msg.list.two', { a: names[0], b: names[1] }) : (names[0] || ''); };
     const rec = nameList(ids);
     if (ids.length) this.recBy[matCol(mat)] = { ids, t: this.time, where };
-    if (this.o.onRecommend) this.o.onRecommend(ids);
-    return { ids, rec, careful: r.careful, mat, pack: !ids.length && pack.length ? nameList(pack) : '' };
+    // 먼저 적시기 (허들 2026-12-03): 권한 첫 도구가 적시면 확 잘 드는 마른 물성. 가방에 있는 적시기 도구만
+    let soak = r.soak && ids.length && ids[0] === r.list[0].id ? r.soak : null;
+    if (soak && bag && !bag.includes(soak)) soak = ['sprayer', 'water'].find((x) => bag.includes(x) && !exclude.includes(x)) || null;
+    if (this.o.onRecommend) this.o.onRecommend(soak ? [soak, ...ids] : ids);
+    return { ids, rec, careful: r.careful, mat, soak, soakName: soak ? nb(TOOLS[soak].name) : '', pack: !ids.length && pack.length ? nameList(pack) : '' };
   }
-  /** 추천 한 문장: "○○은 △△으로 파세요" / 살살 / (권할 것이 없으면) 드러난 유물 주의 */
+  /** 추천 한 문장: "○○은 △△으로 파세요" / 살살 / (권할 것이 없으면) 드러난 유물 주의. 적시면 잘 드는 마른 물성은 "◇◇으로 적신 뒤 △△으로" */
   adviceLine(where, w, nearArt = true) {
     if (!w) return t('msg.advice.bare');
     const a = this.advise(where, { mat: w.mat, wet: w.wet, nearArt });
     if (!a.ids.length) return a.pack ? t('msg.loadout.packLine', { mat: matLabel(w.mat), rec: a.pack }) : t('msg.advice.bare');
+    if (a.soak) return t(a.careful ? 'msg.advice.soakCare' : 'msg.advice.soakRec', { mat: matLabel(w.mat), wet: a.soakName, rec: a.rec });
     return t(a.careful ? 'msg.advice.care' : 'msg.advice.rec', { mat: matLabel(w.mat), rec: a.rec });
   }
   /** 겉 층(top)과 유물 높이의 층(deep)이 다를 때의 추천. 속 층에 권할 도구가 겉 층에는 듣지 않으면
@@ -797,14 +839,16 @@ export class DigSession {
         const dragging = tool.drag && this.dragDist > DRAG_CELLS;
         if (dragging) {
           if (moved > 0.05) {
+            f.scrapeV = moved / Math.max(dt, 1e-3);   // 긁는 속도 (field 긁기 속도 상한)
             f.scrapeSeg(this.last.x, this.last.y, g.x, g.y, tool.drag.r, tool.drag.rate, tool.drag.dmg, tool, res);
+            f.scrapeV = 0;
             this.scrapeFx(res, tip, mx, my, speed);
             this.strikeTimer = 0.22;
           } else this.loop(null);
           if (moved <= 0.05 && this.strikeTimer <= 0 && this.swing.t < 0) { this.startStrike(); this.strikeTimer = tool.tap.repeat; }
         } else if (this.strikeTimer <= 0 && this.swing.t < 0) { this.startStrike(); this.strikeTimer = tool.tap.repeat; }
       } else if (tool.drag) {
-        if (moved > 0.05) { f.scrapeSeg(this.last.x, this.last.y, g.x, g.y, tool.drag.r, tool.drag.rate, tool.drag.dmg, tool, res); this.scrapeFx(res, tip, mx, my, speed); }
+        if (moved > 0.05) { f.scrapeV = moved / Math.max(dt, 1e-3); f.scrapeSeg(this.last.x, this.last.y, g.x, g.y, tool.drag.r, tool.drag.rate, tool.drag.dmg, tool, res); f.scrapeV = 0; this.scrapeFx(res, tip, mx, my, speed); }
         else this.loop(null);
       } else if (tool.sweep) {
         if (moved > 0.05) {
@@ -854,6 +898,19 @@ export class DigSession {
         // 스포이드: 누르는 순간 한 방울, 누르고 있으면 repeat 초마다
         this.dropT -= dt;
         if (this.dropT <= 0) { this.dropT = tool.drop.repeat; this.releaseDrop(tip, g); }
+      } else if (tool.spray) {
+        // 분무기: 누르는 순간 한 번 칙, 누르고 있으면 repeat 초마다. 고운 안개가 넓게 내려앉아 고르게 적신다 (깎지 않음)
+        const sp = tool.spray;
+        this.dropT -= dt;
+        if (this.dropT <= 0) {
+          this.dropT = sp.repeat;
+          f.sprayAt(g.x, g.y, sp.r, sp.puff, tool, res);
+          this.fx.mist(tip.x, tip.y, sp.r * cell, this.liftK);
+          this.sprayN = (this.sprayN || 0) + 1;
+          if (this.sprayN > 2 && (res.bead || 0) > (res.soak || 0)) this.noAbsorbTip(g.x, g.y);
+        }
+        // 소리: 물 루프를 tool:'sprayer' 로 (사운드부가 분무 소리 분기를 단다 — 없으면 물 소리). 칙 직후 크게, 다음 칙 전까지 줄어든다
+        { const k = clamp(this.dropT / sp.repeat, 0, 1); this.loop('water', f.info(g.x, g.y).mat, 0.15 + 0.5 * k * k, { spray: true }); }
       } else if (tool.hand) {
         const hd = tool.hand;
         this.pressT += dt;
@@ -1067,8 +1124,8 @@ export class DigSession {
     const eff = res.effN ? res.effSum / res.effN : 0;
     if (res.removed > 0) {
       this.loop(loopKind, res.mat, speed, { eff: +eff.toFixed(2), react: REACT_NAME[res.react] || null, relic: res.scratch ? this.relicKind() : undefined, kit: this.kit.id });
-      if (eff < 0.25) this.compatWeak(res.mat, this.tool.grind || !this.tool.drag ? 'use' : 'drag', 1 / 60);
-      else if (this.tool.drag) this.waterTip(res.mat, 'drag', 1 / 60);
+      if (this.tool.drag && !this.tool.grind) this.effTip(res.mat, 'drag', eff, 1 / 60);
+      else if (eff < 0.25) this.compatWeak(res.mat, 'use', 1 / 60);
       this.scrapeAcc += res.removed;
       // 젖어 뭉개지는 흙·모래(반응 S)는 조각이 훨씬 드물게 떨어진다 (젖으면 효율이 올라 긁은 양이 많아져도 돌무더기처럼 쌓이지 않게)
       if (this.scrapeAcc > (res.react === 'S' ? 6 : 1.1)) {

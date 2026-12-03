@@ -316,7 +316,9 @@ function kitMats(kit) { return kit.mats.map((m) => ({ ...MATERIALS[m.id], ...m }
 function recommendLoadout(kit) {
   const out = [], mats = kitMats(kit);
   for (const near of [true, false]) for (const m of mats) {
-    for (const x of recommendTools({ mat: m, wet: 0, nearArt: near, owns: () => false, n: 2 }).list) if (!out.includes(x.id) && !shop.LOADOUT_FIXED.includes(x.id)) out.push(x.id);
+    const r = recommendTools({ mat: m, wet: 0, nearArt: near, owns: () => false, n: 2 });
+    // 적시면 확 잘 드는 마른 물성(석고 등, 허들 2026-12-03): 적시기 도구(분무기)를 그 도구 바로 뒤에 — 3칸 안에 들게
+    r.list.forEach((x, k) => { if (!out.includes(x.id) && !shop.LOADOUT_FIXED.includes(x.id)) out.push(x.id); if (k === 0 && r.soak && !out.includes(r.soak)) out.push(r.soak); });
   }
   return out.slice(0, shop.loadoutSlots());
 }

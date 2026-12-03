@@ -68,6 +68,16 @@ export const TOOLS = {
     reach: 0, special: { sand: 0.9, soil: 0.55, clay: 0.8, rust: 0.22, plaster: 0, softplaster: 0.04, paint: 0, sandstone: 0, stone: 0 },
     pour: { r: 17, rate: 0.12 }, loop: 'water', len: 1.0, lift: 100,
   },
+  // 분무기 (2026-12-03 사용자 지시 "입자가 곱게 물이 나오니까 석고 같은 것에도 잘 스며들도록"): 톡 = 한 번 뿌리기, 누르고 있으면 repeat 초마다.
+  //   한 번에 puff 초 분량을 반경 r 에 고르게. 파내거나 씻어 내리지 않고(효율 0, compat 'sprayer.use' 전부 T), 물이 고이지 않는다.
+  //   wet = 초당 젖음, soakBoost = 석고·무른 석고·사암에 스미는 배수, soak = 그 칸이 늦게 마르는 정도(초당), bead = 물을 먹지 않는 면의 젖음 상한(맺힘)
+  //   그림은 3D 아트부 sprayer.webp 가 매니페스트에 생기면 자동으로 쓰고, 그 전에는 물컵 그림을 빌린다.
+  sprayer: {
+    id: 'sprayer',
+    reach: 0, special: { sand: 0, soil: 0, clay: 0, rust: 0, plaster: 0, softplaster: 0, paint: 0, sandstone: 0, stone: 0 },
+    spray: { r: 24, puff: 0.16, repeat: 0.3, wet: 4.2, soakBoost: 1.5, soak: 6, bead: 0.4, dust: 2 },
+    loop: 'water', len: 1.0, lift: 70, fallbackSprite: 'water',
+  },
   dropper: {
     id: 'dropper',
     reach: 0, special: { sand: 0, soil: 0, clay: 0, rust: 0, plaster: 0, softplaster: 0, paint: 0, sandstone: 0, stone: 0 },
@@ -155,12 +165,12 @@ export function toolFor(id, end) {
 
 // 묶음 순서: 깨기 → 긁기 → 털기·씻기
 // 맨손(hand)·젖은 붓(wetbrush)은 사용자 판단으로 툴바에서 뺐다 (정의·동작 코드는 남겨 둠, 2026-12-01)
-export const TOOL_ORDER = ['hammer', 'chisel', 'woodchisel', 'nail', 'dualpick', 'knife', 'wirebrush', 'drill', 'brush', 'toothbrush', 'blower', 'water', 'dropper', 'sponge', 'ultrasonic', 'airscribe', 'steamer', 'laser'];
+export const TOOL_ORDER = ['hammer', 'chisel', 'woodchisel', 'nail', 'dualpick', 'knife', 'wirebrush', 'drill', 'brush', 'toothbrush', 'blower', 'water', 'sprayer', 'dropper', 'sponge', 'ultrasonic', 'airscribe', 'steamer', 'laser'];
 // 프리미엄 도구는 늘 맨 오른쪽 (data-group="premium")
 export const TOOL_GROUP = {
   hammer: 'break', chisel: 'break', woodchisel: 'break', nail: 'break', dualpick: 'break',
   knife: 'scrape', wirebrush: 'scrape', drill: 'scrape',
-  brush: 'clean', toothbrush: 'clean', wetbrush: 'clean', blower: 'clean', water: 'clean', dropper: 'clean', sponge: 'clean',
+  brush: 'clean', toothbrush: 'clean', wetbrush: 'clean', blower: 'clean', water: 'clean', sprayer: 'clean', dropper: 'clean', sponge: 'clean',
   ultrasonic: 'premium', airscribe: 'premium', steamer: 'premium', laser: 'premium',
 };
 /** 무료 도구만 (상성 안내의 추천 도구는 여기서만 고른다: 발굴 중에 유료 도구를 권하지 않는다) */
