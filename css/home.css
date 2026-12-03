@@ -1664,3 +1664,11 @@
 @media (orientation: landscape) and (min-height: 501px) {
   .ear-tip { grid-row: 4; grid-column: 1; align-self: start; }   /* PC: 돌판(3번째 줄) 바로 아래 */
 }
+/* 이어폰 안내 위치 (사용자 지시 2026-12-03): PC = 화면 더 아래쪽, 모바일(세로) = 로고 바로 밑 */
+@media (orientation: landscape) and (min-height: 501px) {
+  .ear-tip { align-self: end; margin: 0; }
+}
+@media (orientation: portrait) {
+  .home-main { display: flex; flex-direction: column; }
+  .ear-tip { order: -1; margin: 2px 0 10px; }
+}
