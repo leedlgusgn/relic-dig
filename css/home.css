@@ -1645,3 +1645,22 @@
   height: 0; min-height: 0; padding: 0; margin: 0; border: 0; overflow: hidden;
 }
 .kit-group.kit-group:not(:first-child) { margin-top: 10px; }
+
+/* 이어폰 안내 (사용자 지시 2026-12-03): 카드들 아래 가운데, 3초에 한 번 천천히 깜빡인다 */
+.ear-tip {
+  display: flex; align-items: center; justify-content: center; gap: 0.5em;
+  width: 100%; margin: clamp(14px, 3vh, 34px) 0 0; padding: 0 16px; box-sizing: border-box;
+  grid-column: 1 / -1;
+  color: var(--c-paper-50, #fff3d6);
+  font-family: var(--font-title, inherit); font-weight: var(--fw-title, 700);
+  font-size: clamp(14px, 1.15vw, 20px); line-height: 1.2; text-align: center;
+  text-shadow: 0 1.5px 0 rgba(40, 18, 6, 0.75), 0 0 10px rgba(20, 8, 2, 0.6);
+  pointer-events: none;
+  animation: ear-tip-blink 3s ease-in-out infinite;
+}
+.ear-tip__icon { flex: 0 0 auto; width: 1.5em; height: 1.5em; filter: drop-shadow(0 1.5px 0 rgba(40, 18, 6, 0.75)); }
+@keyframes ear-tip-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.28; } }
+@media (prefers-reduced-motion: reduce) { .ear-tip { animation: none; } }
+@media (orientation: landscape) and (min-height: 501px) {
+  .ear-tip { grid-row: 4; grid-column: 1; align-self: start; }   /* PC: 돌판(3번째 줄) 바로 아래 */
+}
