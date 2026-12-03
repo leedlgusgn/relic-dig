@@ -1387,7 +1387,7 @@ body[data-phase="pick"] #stage .loadout-bar[data-link="slot"] * { cursor: pointe
 @media (hover: hover) { .dig-coins:hover { filter: brightness(1.15); transform: scale(1.05); } }
 .dig-coins:active { transform: scale(0.97); }
 .dig-coins:focus-visible { outline: 3px solid var(--focus, #ffd35e); outline-offset: 3px; border-radius: 8px; }
-.dig-coins img { width: 1.5em; height: 1.5em; display: block; }
+.dig-coins img { width: 1.2em; height: 1.2em; display: block; }   /* 사용자 지시 2026-12-03: 엽전 그림 0.8배 (전 1.5em) */
 .dig-coins[hidden] { display: none; }
 @media (orientation: landscape) and (min-height: 521px) {
   :root[data-frames="on"] .screen-dig .meter__track { width: calc(var(--meter-w) * 0.6); }
