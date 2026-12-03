@@ -199,7 +199,7 @@ async function loadSprites() {
     // 매니페스트가 있는데 그 도구가 없으면 아직 렌더 전 → 404 를 내지 않게 바로 대체 그림
     const img = m ? await loadImg(`assets/tools/${m.file}`) : manifest ? null : await loadImg(`assets/tools/${id}.png`);
     let sp;
-    if (img) sp = { img: FADE_EDGE[id] ? fadeEdges(img, FADE_EDGE[id]) : img, src: img.src, pivot: (m && m.pivot) || DEFAULT_PIVOT[id] || [154, 614], size: (manifest && manifest.size) || img.naturalWidth, far: m && (m.far || (m.bbox ? [m.bbox[2] - 18, m.bbox[1] + 18] : undefined)), led: m && m.led, real: true };
+    if (img) sp = { img: FADE_EDGE[id] ? fadeEdges(img, FADE_EDGE[id]) : img, src: img.src, pivot: (m && m.pivot) || DEFAULT_PIVOT[id] || [154, 614], size: (manifest && manifest.size) || img.naturalWidth, far: m && (m.far || (m.bbox ? [m.bbox[2] - 18, m.bbox[1] + 18] : undefined)), led: m && m.led, nozzleDir: m && m.nozzleDir, real: true };   // nozzleDir: 분무기 노즐이 향하는 화면 방향 (3D 아트부 매니페스트)
     else sp = placeholderTool(id);
     sp.shadow = makeShadow(sp.img);
     sprites[id] = sp;

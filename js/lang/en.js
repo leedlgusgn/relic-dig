@@ -22,7 +22,7 @@ export default {
   'kit.joseon.art': 'Blue-and-White Porcelain & Coins',
   'kit.joseon.artDesc': 'Joseon white porcelain painted with blue pigment, and brass coins with a square hole in the middle.',
 
-  'kit.goldbar.name': 'Pyrite in a Gold Bar',
+  'kit.goldbar.name': 'Gold-Plated Bar',
   'kit.goldbar.desc': 'Three minerals in white plaster under a golden shell',
   'kit.goldbar.piece.0': 'Pyrite',
   'kit.goldbar.piece.1': 'Placer Gold',

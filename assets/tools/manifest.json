@@ -22,6 +22,6 @@
     "airscribe": {"file": "airscribe.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [153, 44, 708, 615]},
     "steamer": {"file": "steamer.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [150, 88, 680, 618], "led": [530, 238]},
     "laser": {"file": "laser.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [145, 104, 676, 623]},
-    "sprayer": {"file": "sprayer.webp", "pivot": [154, 614], "angleDeg": 45, "bbox": [24, 213, 630, 618]}
+    "sprayer": {"file": "sprayer.webp", "pivot": [153, 206], "angleDeg": 45, "bbox": [149, 82, 620, 686], "nozzleDir": [-0.951, 0.31]}
   }
 }

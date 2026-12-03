@@ -252,6 +252,13 @@ export class DigSession {
   _pos(e) { const b = this.bounds; this.ptr.x = e.clientX - b.left; this.ptr.y = e.clientY - b.top; }
   tip() { const p = this.ptr; return p.type === 'touch' ? { x: p.x - 6, y: p.y - 46 } : { x: p.x, y: p.y }; }
   grid(t) { return { x: (t.x - this.rect.x) / this.cell, y: (t.y - this.rect.y) / this.cell }; }
+  /** 분무기: 노즐 끝(tip)에서 분사 방향으로 sprayReach 칸 앞 = 물방울이 떨어져 적시는 원의 중심 (스테이지 px). 도구 그림의 회전(sprayAng)을 따른다 */
+  sprayAim(tip) {
+    const tl = this.tool, spr = this.sprites && this.sprites[tl.sprite || tl.id];
+    const d = (spr && spr.nozzleDir) || tl.sprayDir || [0, 1], R = (tl.sprayReach || 0) * this.cell, a = this.sprayAng || 0;
+    const c = Math.cos(a), s = Math.sin(a), dx = d[0] * c - d[1] * s, dy = d[0] * s + d[1] * c, L = Math.hypot(dx, dy) || 1;
+    return { x: tip.x + dx / L * R, y: tip.y + dy / L * R };
+  }
 
   _pinchState() {
     const [a, b] = [...this.touches.values()];
@@ -902,15 +909,17 @@ export class DigSession {
         // 분무기: 누르는 순간 한 번 칙, 누르고 있으면 repeat 초마다. 고운 안개가 넓게 내려앉아 고르게 적신다 (깎지 않음)
         const sp = tool.spray;
         this.dropT -= dt;
+        // 노즐 끝 = 포인터. 물방울은 노즐 방향(tool.sprayDir)으로 원뿔로 퍼져 sprayReach 칸 앞의 원(반경 sp.r)에 떨어지고, 그 원을 적신다
+        const sc = this.sprayAim(tip), wg = this.grid(sc);
         if (this.dropT <= 0) {
           this.dropT = sp.repeat;
-          f.sprayAt(g.x, g.y, sp.r, sp.puff, tool, res);
-          this.fx.mist(tip.x, tip.y, sp.r * cell, this.liftK);
+          f.sprayAt(wg.x, wg.y, sp.r, sp.puff, tool, res);
+          this.fx.mist(sc.x, sc.y, sp.r * cell, this.liftK, tip);
           this.sprayN = (this.sprayN || 0) + 1;
-          if (this.sprayN > 2 && (res.bead || 0) > (res.soak || 0)) this.noAbsorbTip(g.x, g.y);
+          if (this.sprayN > 2 && (res.bead || 0) > (res.soak || 0)) this.noAbsorbTip(wg.x, wg.y);
         }
         // 소리: 물 루프를 tool:'sprayer' 로 (사운드부가 분무 소리 분기를 단다 — 없으면 물 소리). 칙 직후 크게, 다음 칙 전까지 줄어든다
-        { const k = clamp(this.dropT / sp.repeat, 0, 1); this.loop('water', f.info(g.x, g.y).mat, 0.15 + 0.5 * k * k, { spray: true }); }
+        { const k = clamp(this.dropT / sp.repeat, 0, 1); this.loop('water', f.info(wg.x, wg.y).mat, 0.15 + 0.5 * k * k, { spray: true }); }
       } else if (tool.hand) {
         const hd = tool.hand;
         this.pressT += dt;
@@ -1865,6 +1874,14 @@ export class DigSession {
       // 컵·스포이드: 표면 위로 들고 있다. 작업점(물이 떨어질 곳)에 작은 조준 표시
       const H = tool.lift * this.liftK, sy = tip.y - H * 0.55;
       const g = fx.ctx;
+      if (tool.spray) {
+        // 분무기: 그림의 pivot(노즐 끝)이 포인터에 온다. 조준 표시는 물방울이 떨어지는 원의 중심 (확대 변환 안이라 거리를 줌으로 나눈다)
+        const a = this.sprayAim(tip), z = this.zoom || 1, ax = tip.x + (a.x - tip.x) / z, ay = tip.y + (a.y - tip.y) / z;
+        g.save(); g.globalAlpha = 0.4 * alpha; g.strokeStyle = '#fff'; g.lineWidth = 1 / z;
+        g.beginPath(); g.ellipse(ax, ay, 4 / z, 3.2 / z, 0, 0, Math.PI * 2); g.stroke(); g.restore();
+        fx.drawSprite(sp, tip.x, tip.y + H * 0.225, this.sprayAng || 0, sc, H * 0.9 + hover * 0.3, alpha);
+        return;
+      }
       g.save(); g.globalAlpha = 0.45 * alpha; g.strokeStyle = '#fff'; g.lineWidth = 1;
       g.beginPath(); g.ellipse(tip.x, tip.y, 4, 3.2, 0, 0, Math.PI * 2); g.stroke(); g.restore();
       const tilt = tool.pour ? -0.12 * clamp((this.liftK - 0.35) / 0.65, 0, 1) : 0;

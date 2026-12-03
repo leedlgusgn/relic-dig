@@ -76,6 +76,11 @@ export const TOOLS = {
     id: 'sprayer',
     reach: 0, special: { sand: 0, soil: 0, clay: 0, rust: 0, plaster: 0, softplaster: 0, paint: 0, sandstone: 0, stone: 0 },
     spray: { r: 24, puff: 0.16, repeat: 0.3, wet: 4.2, soakBoost: 1.5, soak: 6, bead: 0.4, dust: 2 },
+    //   분사 방향 (2026-12-03 사용자 "더 퍼지는 느낌으로"): 그림의 pivot = 노즐 끝 = 포인터. 노즐이 향하는 화면 방향 (y 아래 +).
+    //   새 그림(병 세움, pivot [153,206] = 노즐 끝, 노즐 수평 왼쪽에서 18도 아래) 기준. 그림이 바뀌면 이 한 줄만 고친다.
+    //   assets/tools/manifest.json 의 sprayer.nozzleDir 가 있으면 그것이 우선하고, 없을 때만 이 상수를 쓴다.
+    //   sprayReach = 노즐에서 물방울이 떨어지는 원(반경 spray.r)의 중심까지 거리(칸). 원뿔 반각 ≈ atan(r / reach) ≈ 34도
+    sprayDir: [-0.951, 0.31], sprayReach: 36,
     loop: 'water', len: 1.0, lift: 70, fallbackSprite: 'water',
   },
   dropper: {

@@ -575,7 +575,8 @@ export class Fx {
 
   /** 분무기 안개 (2026-12-03): 노즐에서 고운 물방울이 원뿔로 퍼져 반경 radius 안에 고르게 내려앉는다 + 아주 옅은 흰 안개.
    *  입자 수는 한 번에 18 안팎으로 묶고, 파티클이 많으면 줄인다 (모바일). lift = 도구를 든 정도 0..1 (높을수록 넓게 퍼지며 내려옴) */
-  mist(x, y, radius, lift = 1) {
+  mist(x, y, radius, lift = 1, nozzle = null) {
+    if (nozzle) { this.sprayCone(nozzle.x, nozzle.y, x, y, radius); return; }
     x = this.bx(x); y = this.by(y); radius /= this.k;
     let n = 18;
     if (this.p.length > MAX_PARTICLES - 80) n = 6;
@@ -585,6 +586,43 @@ export class Fx {
       this._push({ t: 'drop', x: x + rand(-1.5, 1.5), y: y + rand(-1.5, 1.5), z: z0 * rand(0.7, 1.1), vx: Math.cos(a) * d / dur, vy: Math.sin(a) * d / dur, vz: rand(-10, 25), life: 1, dur, r: rand(0.35, 0.8) });
     }
     if (this.p.length < MAX_PARTICLES - 40) for (let i = 0; i < 2; i++) this._push({ t: 'puff', x: x + rand(-radius, radius) * 0.3, y: y + rand(-radius, radius) * 0.3, vx: rand(-12, 12), vy: rand(-12, 12) - 4, r: radius * rand(0.25, 0.4), gr: radius * rand(0.9, 1.3), life: 1, dur: rand(0.5, 0.8), a: 0.07, col: [0.93, 0.96, 1.0] });
+  }
+
+  /** 분무 원뿔 (2026-12-03 사용자 "더 퍼지는 느낌으로"): 노즐 끝(nx,ny)에서 뿜은 고운 물방울이 원뿔로 퍼지며 날아가
+   *  (cx,cy) 중심 반경 radius 의 원 안에 떨어진다 (스테이지 px). 떨어지는 원 = field.sprayAt 이 적시는 원.
+   *  방울마다 떨어질 자리와 비행 시간을 먼저 정하고 거꾸로 속도를 풀어서, 날아가는 길과 젖는 자리가 반드시 맞는다.
+   *  - 가장자리로 갈수록 성기다 (중심 쪽이 촘촘), 진행 방향으로 조금 길쭉하게 흩어진다
+   *  - 칙 한 번은 0.07초에 걸쳐 나온다 (wait), 큰 방울은 빠르고 곧게, 고운 방울은 느리고 처진다
+   *  - 닿으면 사라지며 일부는 아주 작은 맺힘(bead)을 잠깐 남긴다 */
+  sprayCone(nx, ny, cx, cy, radius) {
+    const k = this.k;
+    nx = this.bx(nx); ny = this.by(ny); cx = this.bx(cx); cy = this.by(cy); radius /= k;
+    const room = MAX_PARTICLES - this.p.length;
+    let n = 26;
+    if (room < 140) n = 14;
+    if (room < 70) n = 6;
+    const dxs = cx - nx, dys = cy - ny, D = Math.hypot(dxs, dys) || 1, ux = dxs / D, uy = dys / D;
+    const rk = Math.max(1, 1.3 / k);   // 판이 작게 보이는 화면(모바일 세로)에서도 방울이 1px 아래로 뭉개지지 않게
+    // 노즐 높이: 화면에서 노즐이 착지점보다 위에 있는 만큼 (방울은 y - z*0.5 에 그려진다). 노즐 아래 바닥 자리에서 출발
+    const z0 = Math.max(8, D * 0.9), gx = nx, gy = ny + z0 * 0.5;
+    for (let i = 0; i < n; i++) {
+      const big = Math.random();
+      const a = rand(0, TAU), d = radius * Math.pow(Math.random(), 0.8);          // 중심이 조금 더 촘촘하고 가장자리는 성기다
+      const along = Math.cos(a) * d * 1.18, side = Math.sin(a) * d;              // 진행 방향으로 조금 길게
+      const lx = cx + ux * along - uy * side, ly = cy + uy * along + ux * side;
+      const T = big > 0.75 ? rand(0.2, 0.3) : rand(0.26, 0.5);                    // 큰 방울은 빨리 곧게
+      const kg = big > 0.75 ? 0.3 : rand(0.4, 0.6);                               // 낙하 중 중력 몫 (처짐)
+      const g = 2 * z0 * kg / (T * T), vz = -(1 - kg) * z0 / T;
+      this._push({
+        t: 'drop', sm: 1, x: gx + rand(-0.6, 0.6), y: gy + rand(-0.6, 0.6), z: z0, vx: (lx - gx) / T, vy: (ly - gy) / T, vz, g,
+        life: 1, dur: T * 1.6, wait: rand(0, 0.07) * (1 - big * 0.5), r: rk * (big > 0.75 ? rand(0.85, 1.3) : rand(0.4, 0.85)),
+      });
+    }
+    // 보조: 아주 옅은 흰 안개 (노즐 앞과 떨어지는 자리)
+    if (room > 60) {
+      this._push({ t: 'puff', x: nx + ux * D * 0.3, y: ny + uy * D * 0.3 + z0 * 0.2, vx: ux * 30, vy: uy * 30, r: radius * 0.15, gr: radius * 0.7, life: 1, dur: rand(0.35, 0.5), a: 0.06, col: [0.93, 0.96, 1.0] });
+      this._push({ t: 'puff', x: cx + rand(-radius, radius) * 0.25, y: cy + rand(-radius, radius) * 0.25, vx: ux * 10, vy: uy * 10 - 3, r: radius * rand(0.3, 0.45), gr: radius * rand(0.8, 1.1), life: 1, dur: rand(0.5, 0.8), a: 0.06, col: [0.93, 0.96, 1.0] });
+    }
   }
 
   /** 물이 표면에 떨어질 때 튀는 작은 방울 (위로 튀어 올랐다 떨어진다) */
@@ -742,8 +780,16 @@ export class Fx {
       } else if (o.t === 'streak') {
         o.x += o.vx * dt; o.y += o.vy * dt; o.life -= dt / o.dur; if (o.life <= 0) p.splice(i, 1);
       } else if (o.t === 'drop') {
-        o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.vz -= 800 * dt;
-        o.life -= dt / o.dur; if (o.life <= 0 || o.z < 0) p.splice(i, 1);
+        if (o.wait > 0) { o.wait -= dt; continue; }   // 분무: 칙 한 번이 조금씩 나뉘어 나온다
+        o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.vz -= (o.g || 800) * dt;
+        o.life -= dt / o.dur;
+        if (o.life <= 0 || o.z < 0) {
+          p.splice(i, 1);
+          // 분무 방울이 닿은 자리: 일부는 아주 작은 맺힘이 잠깐 반짝이다 스민다
+          if (o.sm && o.z < 0 && Math.random() < 0.45 && p.length < MAX_PARTICLES - 60) p.push({ t: 'bead', x: o.x, y: o.y, r: o.r * rand(0.7, 1.0), life: 1, dur: rand(0.25, 0.6) });
+        }
+      } else if (o.t === 'bead') {
+        o.life -= dt / o.dur; if (o.life <= 0) p.splice(i, 1);
       } else if (o.t === 'star' || o.t === 'ring' || o.t === 'fall') {
         o.life -= dt / o.dur; if (o.life <= 0) p.splice(i, 1);
       } else if (o.t === 'mote') {
@@ -1010,8 +1056,36 @@ export class Fx {
       } else if (o.t === 'drop') {
         // 작은 투명 물방울: 단색 하늘빛 점 대신 가장자리가 밝고 속이 비치는 렌즈 (그림자는 오른쪽 아래)
         const dr = o.r * 1.15, sp = this._dropSpr();
-        g.globalAlpha = 0.85 * Math.max(0, Math.min(1, o.life * 1.6));
-        g.drawImage(sp, o.x - dr, o.y - o.z * 0.5 - dr, dr * 2, dr * 2);
+        if (o.wait > 0) continue;
+        const al = 0.85 * Math.max(0, Math.min(1, o.life * 1.6)), yy = o.y - o.z * 0.5;
+        if (o.sm) {
+          // 분무 방울: 화면 속도 방향으로 살짝 길쭉 (최대 1.45배). 밝은 바탕(금·흰 석고)에서도 보이게
+          // 오른쪽 아래로 아주 옅은 굴절 그림자를 먼저 깐다
+          const svx = o.vx, svy = o.vy - o.vz * 0.5, ssp = Math.hypot(svx, svy);
+          const st = Math.min(1.45, 1 + ssp / 900);
+          g.globalAlpha = al * 0.22; g.fillStyle = 'rgb(28,36,44)';
+          g.beginPath(); g.arc(o.x + dr * 0.35, yy + dr * 0.45, dr * 0.95, 0, TAU); g.fill();
+          g.save(); g.translate(o.x, yy);
+          if (st > 1.06) { g.rotate(Math.atan2(svy, svx)); g.scale(st, 1 / Math.sqrt(st)); }
+          // 굴절 테: 밝은 바탕(흰 석고)에서 방울 가장자리가 어둡게 보인다
+          g.globalAlpha = al * 0.5; g.strokeStyle = 'rgb(46,60,74)'; g.lineWidth = Math.max(0.3, dr * 0.32);
+          g.beginPath(); g.arc(0, 0, dr * 0.82, 0, TAU); g.stroke();
+          g.globalAlpha = al;
+          g.drawImage(sp, -dr, -dr, dr * 2, dr * 2); g.restore();
+          // 빛 맺힘: 왼쪽 위의 아주 작은 흰 점 (어두운 흙 위에서도 알알이 보인다)
+          g.globalAlpha = al * 0.9; g.fillStyle = '#fff';
+          const hs = Math.max(0.35, dr * 0.42); g.fillRect(o.x - dr * 0.35 - hs * 0.5, yy - dr * 0.4 - hs * 0.5, hs, hs);
+          continue;
+        }
+        g.globalAlpha = al;
+        g.drawImage(sp, o.x - dr, yy - dr, dr * 2, dr * 2);
+      } else if (o.t === 'bead') {
+        // 닿은 자리의 작은 맺힘: 어두운 테 + 밝은 점, 곧 옅어지며 스민다
+        const q = Math.min(1, o.life * 2), dr = o.r * 1.1;
+        g.globalAlpha = 0.22 * q; g.fillStyle = 'rgb(28,36,44)';
+        g.beginPath(); g.arc(o.x + dr * 0.3, o.y + dr * 0.35, dr, 0, TAU); g.fill();
+        g.globalAlpha = 0.8 * q;
+        g.drawImage(this._dropSpr(), o.x - dr, o.y - dr, dr * 2, dr * 2);
       } else if (o.t === 'ring') {
         const q = 1 - o.life, r = o.r0 + (o.r1 - o.r0) * (1 - (1 - q) * (1 - q));
         if (o.sonic) {

@@ -24,7 +24,7 @@ export default {
   'kit.joseon.art': '청화백자와 엽전',
   'kit.joseon.artDesc': '흰 바탕에 푸른 안료로 무늬를 그린 조선의 백자, 그리고 가운데 네모난 구멍이 뚫린 엽전.',
 
-  'kit.goldbar.name': '골드바 속 황철석',
+  'kit.goldbar.name': '도금된 골드바',
   'kit.goldbar.desc': '금빛 껍질 아래 흰 석고 속 광물 세 점',
   'kit.goldbar.piece.0': '황철석',
   'kit.goldbar.piece.1': '사금 덩어리',
