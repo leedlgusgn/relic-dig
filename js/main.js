@@ -1495,7 +1495,8 @@ function wire() {
   });
   window.addEventListener('resize', () => { if (isOpen('#modal-shop')) fitShop(); if (isOpen('#modal-codex')) fitCodex(); });
   on('#btn-finish', () => { if (session) session.finish(); });
-  on('#btn-sound', toggleSoundPop);   // 누르면 아이콘 아래에 작은 판: 배경음악 크기 + 소리 끄기 (사용자 지시 2026-12-02)
+  on('#btn-sound', openSettings);   // 발굴 화면의 톱니도 홈과 같은 설정 창을 연다 (사용자 지시 2026-12-03 "밖에 있는 설정 팝업 그대로 띄워라"). 아래 작은 판(toggleSoundPop)은 쓰지 않음
+  //   // 누르면 아이콘 아래에 작은 판: 배경음악 크기 + 소리 끄기 (사용자 지시 2026-12-02)
   on('#btn-zoom-in', () => { if (session) session.zoomStep(1); });
   on('#btn-zoom-out', () => { if (session) session.zoomStep(-1); });
   on('#btn-zoom-reset', () => { if (session) session.resetZoom(); });
