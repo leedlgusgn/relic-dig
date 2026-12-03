@@ -198,7 +198,9 @@ export class DigSession {
     if (sT === null) { const bar = this.root.querySelector('.dig-pieces'); sT = bar && bar.childElementCount ? bar.offsetTop + bar.offsetHeight + 4 : 0; }
     const aw = Math.max(50, w - sL - sR), ah = Math.max(50, h - sT - sB);
     this.center = { x: sL + aw / 2, y: sT + ah / 2 };
-    const size = Math.min(aw / (ew + pad), ah / (eh + pad)) * 2;
+    // 가로로 넓은 화면(PC)에서는 판을 조금 작게 놓아 배경이 더 보이게 한다 (사용자 지시 2026-12-03 "확대돼 보여" → 줄이기). 세로·좁은 화면은 그대로
+    const fill = aw > ah * 1.15 ? 0.84 : 1;
+    const size = Math.min(aw / (ew + pad), ah / (eh + pad)) * 2 * fill;
     // fit: 블록(틀 포함)이 판 한 변에서 차지하는 비율 → 바닥 그림의 작업 면 안에 블록이 들어오게 하는 데 쓴다
     this.base = { size, fit: b.type === 'tray' ? 1.14 : Math.max(ew, eh) / 2 };
     this.w = w; this.h = h;

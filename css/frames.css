@@ -1513,6 +1513,9 @@ img[src*="tools/hand.webp"]                { --icon-fit: 0.65; }
 img[src*="tools/icons/"]                   { --icon-fit: 0.69; }
 img[src*="tools/icons/sprayer.webp"]       { --icon-fit: 0.67; }
 img[src*="tools/icons/sponge.webp"]        { --icon-fit: 0.62; }
+/* 같은 칸에 올라가는 상품 그림(가방 칸 · 광고 제거): 칸을 꽉 채워 붓 끝과 + 표시가 주황 테에 걸쳤다 → 테 안쪽으로 */
+img[src*="ui/icons/bag-slot.webp"],
+img[src*="ui/icons/noads.webp"]            { --icon-fit: 0.8; }
 
 :root[data-frames="on"] .tool-btn .tool-btn__icon,
 :root[data-frames="on"] .tool-btn[aria-pressed="true"] .tool-btn__icon,
