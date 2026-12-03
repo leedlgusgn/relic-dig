@@ -266,10 +266,10 @@
           <button type="button" class="icon-btn" id="btn-help" data-sfx="open" data-action="help" aria-haspopup="dialog" aria-label="도구 사용법" data-tip="도구 사용법" data-i18n-attr="aria-label:ui.help.title;data-tip:ui.help.title">
             <span class="icon icon-help" aria-hidden="true"></span>
           </button>
-          <!-- aria-pressed="true" = 소리 켜짐 / "false" = 음소거 -->
-          <button type="button" class="icon-btn" id="btn-sound" data-sfx="toggle" aria-pressed="true" aria-label="소리" data-tip="소리 켜기/끄기" data-i18n-attr="aria-label:ui.hud.sound;data-tip:ui.hud.sound.title">
-            <span class="icon icon-sound-on" aria-hidden="true"></span>
-            <span class="icon icon-sound-off" aria-hidden="true"></span>
+          <!-- 설정(톱니): 누르면 엔진이 아래에 #sound-pop(배경음악 · 효과음)을 펼치고, 표시용 스크립트가 언어 줄을 넣는다 (사용자 지시 2026-12-03).
+               id 는 엔진 훅이라 그대로 #btn-sound. 엔진이 aria-pressed(소리 켜짐/음소거)를 계속 넣지만 그림은 바뀌지 않는다 -->
+          <button type="button" class="icon-btn" id="btn-sound" data-sfx="open" aria-haspopup="true" aria-label="설정" data-tip="설정" data-i18n-attr="aria-label:ui.hud.settings;data-tip:ui.hud.settings">
+            <span class="icon icon-settings" aria-hidden="true"></span>
           </button>
           <button type="button" class="icon-btn" id="btn-restart" data-sfx="tap" data-action="restart" aria-label="처음부터 다시 발굴" data-tip="다시 하기" data-i18n-attr="aria-label:ui.hud.restart.aria;data-tip:ui.hud.restart">
             <span class="icon icon-restart" aria-hidden="true"></span>
@@ -831,12 +831,21 @@
         }
         var left = Math.max(8, Math.min(W - hw - 8, cx - hw / 2));
         hint.style.setProperty('--hx', Math.round(left) + 'px');
+        // 고르는 동안: [시작] 판과 가로로 겹치면 판 위로 올린다(css/dig.css --hint-b)
+        var go = picking() && document.getElementById('btn-loadout-start'), lift = '';
+        if (go && !go.hidden) {
+          var sr = go.getBoundingClientRect(), hl = wr.left + left;
+          if (sr.width && hl < sr.right + 8 && hl + hw > sr.left - 8) lift = Math.round(wr.bottom - sr.top + 8) + 'px';
+        }
+        if (lift) hint.style.setProperty('--hint-b', lift); else hint.style.removeProperty('--hint-b');
         hint.style.setProperty('--tail-x', Math.round(Math.max(16, Math.min(hw - 16, cx - left))) + 'px');
         hint.setAttribute('data-tail', tail ? 'on' : 'off');
       }
       function hideHint() { if (hint) hint.removeAttribute('data-show'); }
+      // 도구 가방을 고르는 중(body[data-phase="pick"]): 말풍선은 마우스 hover 에만. 고르기·누르기·? 에는 띄우지 않는다(TIP 자리가 맡는다)
+      function picking() { return document.body.getAttribute('data-phase') === 'pick'; }
       function showHint() {
-        if (!hint || document.body.getAttribute('data-screen') !== 'dig') return;
+        if (!hint || document.body.getAttribute('data-screen') !== 'dig' || picking()) return;
         placeHint();
         hint.setAttribute('data-show', '');
         clearTimeout(ht);
@@ -857,6 +866,7 @@
       bar.addEventListener('click', function (e) {
         var tb = e.target.closest && e.target.closest('.tool-btn');
         if (!tb) return;
+        if (picking()) return;                // 고르는 중: hover 말풍선은 그대로 두고, 누른 결과는 TIP 자리에
         hov = null;
         if (tb.getAttribute('data-state') === 'locked') { hideHint(); return; }
         fillHint(); showHint();
@@ -898,6 +908,65 @@
       if (window.ResizeObserver) new ResizeObserver(relayout).observe(bar);
       window.addEventListener('resize', relayout);
       more();
+    })();
+  </script>
+
+  <!-- 표시 전용(UI/UX부): 발굴 화면 설정 판(#sound-pop)에 언어 줄을 넣는다 (사용자 지시 2026-12-03).
+       판은 엔진(js/main.js soundPopEl)이 처음 열 때 만든다 → 생기면 [닫기](#sound-mute) 바로 위에
+       '언어' + [한국어][English] 를 끼운다. 누르면 엔진의 window.__dig.setLang(기존 전역 훅)으로 바로 바뀐다.
+       지금 언어 = aria-pressed="true"(주황으로 채움). <html lang> 이 바뀌면 다시 맞춘다. -->
+  <script>
+    (function () {
+      var host = document.getElementById('screen-dig');
+      if (!host || !window.MutationObserver) return;
+      function tr(key, fb) { try { var d = window.__dig, v = d && d.t ? d.t(key) : ''; return v && v !== key ? v : fb; } catch (e) { return fb; } }
+      function cur() { try { return (window.__dig && window.__dig.getLang && window.__dig.getLang()) || document.documentElement.lang || 'ko'; } catch (e) { return document.documentElement.lang || 'ko'; } }
+      function sync() {
+        var row = document.getElementById('sound-pop-lang');
+        if (!row) return;
+        var l = cur();
+        row.querySelectorAll('[data-pop-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-pop-lang') === l)); });
+      }
+      // 판 안의 글자는 모두 data-i18n 으로 둔다 → 언어를 바꿀 때 엔진의 applyI18n 이 함께 바꾼다
+      // (엔진이 채우는 배경음악·효과음·닫기 글자는 판을 열 때만 다시 채워지므로, 연 채로 바꿔도 바로 바뀌게 같은 키를 단다)
+      function mark(el, key, attr) {
+        if (!el) return;
+        if (attr) el.setAttribute('data-i18n-attr', attr + ':' + key);
+        else { el.setAttribute('data-i18n', key); el.textContent = tr(key, el.textContent); }
+      }
+      function add() {
+        var pop = document.getElementById('sound-pop');
+        if (!pop || document.getElementById('sound-pop-lang')) return;
+        var row = document.createElement('div');
+        row.id = 'sound-pop-lang'; row.className = 'sound-pop__lang';
+        row.setAttribute('role', 'group'); row.setAttribute('aria-labelledby', 'sound-pop-lang-name');
+        row.innerHTML = '<span class="sound-pop__lang-name" id="sound-pop-lang-name">언어</span>'
+          + '<span class="sound-pop__langs">'
+          + '<button type="button" class="sound-pop__mute sound-pop__lang-btn" data-pop-lang="ko" lang="ko" data-sfx="toggle">한국어</button>'
+          + '<button type="button" class="sound-pop__mute sound-pop__lang-btn" data-pop-lang="en" lang="en" data-sfx="toggle">English</button>'
+          + '</span>';
+        var close = pop.querySelector('#sound-mute');
+        pop.insertBefore(row, close || null);
+        mark(row.querySelector('.sound-pop__lang-name'), 'ui.set.lang');
+        mark(row.querySelector('[data-pop-lang="ko"]'), 'ui.lang.ko');
+        mark(row.querySelector('[data-pop-lang="en"]'), 'ui.lang.en');
+        mark(pop.querySelector('[data-slot="music-label"]'), 'ui.set.music');
+        mark(pop.querySelector('[data-slot="sfx-label"]'), 'ui.set.sfx');
+        mark(close, 'ui.sound.close');
+        mark(pop.querySelector('#sound-music'), 'ui.set.music', 'aria-label');
+        mark(pop.querySelector('#sound-sfx'), 'ui.set.sfx', 'aria-label');
+        row.addEventListener('click', function (e) {
+          var b = e.target.closest && e.target.closest('[data-pop-lang]');
+          if (!b) return;
+          var want = b.getAttribute('data-pop-lang');
+          if (want !== cur() && window.__dig && window.__dig.setLang) window.__dig.setLang(want);
+          sync();
+        });
+        sync();
+      }
+      new MutationObserver(add).observe(host, { childList: true });
+      new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+      add();
     })();
   </script>
 

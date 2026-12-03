@@ -244,10 +244,6 @@
   height: 20px;
 }
 
-:root[data-frames="on"] #btn-sound[aria-pressed="false"] {
-  --tone: saturate(0.4) brightness(0.85);
-}
-
 :root[data-frames="on"] .hud__actions {
   gap: 3px;
 }
@@ -1480,24 +1476,52 @@
 }
 
 /* ==========================================================================
-   도구 그림은 칸의 안쪽 가죽 바닥 안에만 (사용자 결정 2026-12-01: "튀어 나가지 않게")
-   tool-slot.webp 의 바닥은 칸의 약 9% ~ 91%. 그림 상자를 그 안쪽(여백 포함 12% ~ 88%)에 두고 contain 으로 맞춘다 →
-   스프라이트가 어떤 모양이든 테를 넘지 않는다. 선택·hover 에서도 그림을 키우지 않는다(칸 전체가 들릴 뿐).
+   도구 그림은 칸의 안쪽 가죽 바닥 안에만 (사용자 결정 2026-12-01 "튀어 나가지 않게",
+   2026-12-03 "사각형에서 삐져 나온 것들은 크기 살짝 줄여서 사각형 안에 넣어줘 — 모든 부분 다 체크")
+   그림 상자 = 칸 전체(contain), 크기는 도구마다 --icon-fit 배율. 같은 배율을 도구가 칸(tool-slot.webp)에 들어가는
+   모든 곳이 쓴다: 도구 트레이 · 도움말 도구 목록 · 도구 구매 창(.tool-art__img) · 상점 도구 카드.
+   배율은 그림 파일의 실제 픽셀(알파 > 40)이 칸의 주황 테 안쪽의 어두운 테두리 그늘까지 피해
+   (칸 가장자리에서 옆면 약 15%, 모서리는 더 안쪽) 들도록 도구마다 잰 최댓값을 0.86 에서 자른 것(UI/UX부 2026-12-03, 측정 스크립트로 1366·375·812 에서 확인).
+   대각선으로 긴 그림(금속 브러시·에어 스크라이브·칫솔)이 칸 모서리에 닿아 더 작다.
+   그림 파일이 바뀌면 이 표만 고친다. 표에 없는 새 도구는 기본 0.8.
+   선택·hover 에서도 그림을 키우지 않는다(칸 전체가 들릴 뿐).
    ========================================================================== */
+img[src*="assets/tools/"]                  { --icon-fit: 0.8; }
+img[src*="tools/hammer.webp"]              { --icon-fit: 0.78; }
+img[src*="tools/chisel.webp"]              { --icon-fit: 0.79; }
+img[src*="tools/woodchisel.webp"]          { --icon-fit: 0.86; }
+img[src*="tools/nail.webp"]                { --icon-fit: 0.79; }
+img[src*="tools/dualpick.webp"]            { --icon-fit: 0.84; }
+img[src*="tools/dualpick_brush.webp"]      { --icon-fit: 0.84; }
+img[src*="tools/knife.webp"]               { --icon-fit: 0.86; }
+img[src*="tools/wirebrush.webp"]           { --icon-fit: 0.71; }
+img[src*="tools/drill.webp"]               { --icon-fit: 0.84; }
+img[src*="tools/brush.webp"]               { --icon-fit: 0.86; }
+img[src*="tools/wetbrush.webp"]            { --icon-fit: 0.86; }
+img[src*="tools/toothbrush.webp"]          { --icon-fit: 0.78; }
+img[src*="tools/blower.webp"]              { --icon-fit: 0.83; }
+img[src*="tools/water.webp"]               { --icon-fit: 0.86; }
+img[src*="tools/sprayer.webp"]             { --icon-fit: 0.78; }
+img[src*="tools/dropper.webp"]             { --icon-fit: 0.85; }
+img[src*="tools/sponge.webp"]              { --icon-fit: 0.86; }
+img[src*="tools/ultrasonic.webp"]          { --icon-fit: 0.86; }
+img[src*="tools/airscribe.webp"]           { --icon-fit: 0.77; }
+img[src*="tools/steamer.webp"]             { --icon-fit: 0.86; }
+img[src*="tools/laser.webp"]               { --icon-fit: 0.86; }
+img[src*="tools/hand.webp"]                { --icon-fit: 0.65; }
+/* assets/tools/icons/ (192² 아이콘 묶음, 지금은 게임이 쓰지 않음) — 그림이 꽉 차게 잘려 있어 더 줄인다 */
+img[src*="tools/icons/"]                   { --icon-fit: 0.69; }
+img[src*="tools/icons/sprayer.webp"]       { --icon-fit: 0.67; }
+img[src*="tools/icons/sponge.webp"]        { --icon-fit: 0.62; }
+
 :root[data-frames="on"] .tool-btn .tool-btn__icon,
 :root[data-frames="on"] .tool-btn[aria-pressed="true"] .tool-btn__icon,
 :root[data-frames="on"] .tool-btn[data-state="locked"] .tool-btn__icon {
-  inset: 12%;
-  width: 76%;
-  height: 76%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  transform: none;
-}
-
-.help-tool__icon {
-  inset: 12%;
-  width: 76%;
-  height: 76%;
+  transform: scale(var(--icon-fit, 0.8));
 }
 
 /* 단축키 배지: 엔진이 [data-slot=key] 에 글자를 넣은 칸에만(선택 도구의 왼쪽 칸 '1', 오른쪽 칸 '2').

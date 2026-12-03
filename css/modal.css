@@ -720,6 +720,7 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+  transform: scale(var(--icon-fit, 1));      /* 도구 그림만 칸 안쪽으로 (css/frames.css 표). 가방 칸·편의 상품 그림은 그대로 */
 }
 
 .tool-effect {
@@ -888,6 +889,7 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+  transform: scale(var(--icon-fit, 0.8));   /* 도구마다 칸 안쪽에 맞춘 배율 (css/frames.css 표) */
 }
 
 .help-tool__name {

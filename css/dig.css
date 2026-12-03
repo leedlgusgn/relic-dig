@@ -204,10 +204,7 @@
 }
 
 /* 소리 버튼: aria-pressed="true" = 소리 켜짐, "false" = 음소거 */
-#btn-sound .icon-sound-off { display: none; }
-#btn-sound[aria-pressed="false"] .icon-sound-on { display: none; }
-#btn-sound[aria-pressed="false"] .icon-sound-off { display: inline-block; }
-#btn-sound[aria-pressed="false"] { --face-hi: var(--stone); --face: var(--stone-lo); --face-lo: #c98848; }
+/* #btn-sound 는 이제 설정(톱니) 버튼 (사용자 지시 2026-12-03). 음소거여도 흐리게 하지 않는다(설정 버튼이 꺼진 것처럼 보이지 않게) */
 
 /* ==========================================================================
    도구 트레이 (하단 한 줄)
@@ -1209,7 +1206,7 @@
   box-shadow: 0 0 0 2.5px var(--c-paper-100, #fff4dc), 0 0 8px 1px rgba(255, 244, 220, 0.3);
 }
 :root #toolbar[data-mode="pick"] .tool-btn[data-picked="true"] .tool-btn__icon,
-:root #toolbar[data-mode="pick"] .tool-btn[data-picked="fixed"] .tool-btn__icon { transform: scale(1.08); }
+:root #toolbar[data-mode="pick"] .tool-btn[data-picked="fixed"] .tool-btn__icon { transform: scale(var(--icon-fit, 0.8)); }   /* 고른 도구도 키우지 않는다: 1.08 배로 키우면 칸 테를 넘었다 (사용자 지적 2026-12-03) */
 :root #toolbar[data-mode="pick"] .tool-btn[data-picked="fixed"] { cursor: default; }
 
 :root #toolbar[data-mode="pick"] .tool-btn[data-picked="false"]:not([data-state="locked"]) {
@@ -1337,8 +1334,10 @@ body:has(#loadout-bar [data-slot="count"][data-full="true"]) .finish-btn.loadout
   bottom: clamp(26px, 4vh, 40px);   /* 14px → 조금 위로 (사용자 지시 2026-12-02) */
   left: 50%;
 }
-/* 고르는 동안 도구 말풍선(#tool-hint)은 쓰지 않는다: 이름·쓰임새는 위 TIP 자리(#loadout-bar)에 */
-body[data-phase="pick"] #tool-hint { display: none; }
+/* 고르는 동안 도구 말풍선(#tool-hint): 마우스를 올린 도구의 이름·쓰임새만 (사용자 지적 2026-12-03 "호버하면 명칭이 떴었는데").
+   누르거나 고를 때는 띄우지 않는다(그때는 위 TIP 자리 #loadout-bar). 터치 기기는 호버가 없어 지금처럼 TIP 만.
+   말풍선이 [시작] 판과 겹칠 자리면 표시용 스크립트가 --hint-b(판 윗변 + 8px)를 줘서 판 위로 올린다 */
+body[data-phase="pick"] .stage-wrap .tool-hint { bottom: var(--hint-b, 14px); }
 /* 휴대폰 세로에서 고르는 동안: 18칸을 옆으로 넘기지 않게 여러 줄로 (한 줄 6칸). [시작] 뒤에는 원래 한 줄 툴바 */
 @media (orientation: portrait) and (max-width: 599px) {
   :root #toolbar[data-mode="pick"] {
@@ -1416,6 +1415,13 @@ body[data-phase="pick"] #stage .loadout-bar[data-link="slot"] * { cursor: pointe
 .sound-pop__mute[aria-pressed="true"] { background: #f0a030; border-color: #f0a030; color: #2a1606; }
 @media (hover: hover) { .sound-pop__mute:hover { filter: brightness(1.15); } }
 .sound-pop__mute:focus-visible, .sound-pop input:focus-visible { outline: 3px solid var(--focus, #ffd35e); outline-offset: 2px; }
+/* 언어 줄 (사용자 지시 2026-12-03): '언어' + [한국어][English] 를 한 줄에. 알약 모양은 [닫기]와 같고, 지금 언어는 주황으로 채운다(위 [aria-pressed="true"]) */
+.sound-pop__lang { display: flex; flex-direction: column; gap: 6px; }
+.sound-pop__lang-name { font-family: var(--font-title, inherit); font-size: 15px; }
+.sound-pop__langs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sound-pop__lang-btn { min-width: 0; padding: 0 6px; }
+.sound-pop__lang-btn[aria-pressed="true"] { cursor: default; }
+@media (hover: hover) { .sound-pop__lang-btn[aria-pressed="true"]:hover { filter: none; } }
 
 /* 떼어내기 버튼: 누르기 쉽게 (사용자 지적 2026-12-03 "도구를 들고 있으면 애매하다")
    엔진이 버튼 둘레 18px(손가락 24px)까지 떼어내기로 받고, 포인터가 그 안에 들어오면 .is-near 를 붙이고 도구 그림을 감춘다 */
