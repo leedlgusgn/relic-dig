@@ -178,12 +178,14 @@ function getToolManifest() {
   if (!toolMfP) toolMfP = fetch('assets/tools/manifest.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((m) => { toolMf = m; return m; });
   return toolMfP;
 }
+/** 그림이 바뀌면(=pivot·bbox 가 바뀌면) 브라우저가 예전 그림을 붙잡지 않게 주소에 붙이는 표시 */
+const toolVer = (m) => (m && (m.pivot || m.bbox) ? `?v=${[...(m.pivot || []), ...(m.bbox || [])].join('-')}` : '');
 /** 도구 그림 주소 (상점 칸·구매 창): 불러온 스프라이트 → 매니페스트 파일 → 그림이 아직 없으면 tools.js fallbackSprite */
 function toolArt(id) {
   const sp = sprites[id];
   if (sp && sp.real) return sp.src || sp.img.src;
   const mt = toolMf && toolMf.tools, tl = TOOLS[id];
-  if (mt && mt[id]) return `assets/tools/${mt[id].file}`;
+  if (mt && mt[id]) return `assets/tools/${mt[id].file}${toolVer(mt[id])}`;
   if (tl && tl.fallbackSprite && (!mt || !mt[id])) return toolArt(tl.fallbackSprite);
   return `assets/tools/${id}.webp`;
 }
@@ -197,7 +199,7 @@ async function loadSprites() {
   await Promise.all(ids.map(async (id) => {
     const m = mt[id];
     // 매니페스트가 있는데 그 도구가 없으면 아직 렌더 전 → 404 를 내지 않게 바로 대체 그림
-    const img = m ? await loadImg(`assets/tools/${m.file}`) : manifest ? null : await loadImg(`assets/tools/${id}.png`);
+    const img = m ? await loadImg(`assets/tools/${m.file}${toolVer(m)}`) : manifest ? null : await loadImg(`assets/tools/${id}.png`);
     let sp;
     if (img) sp = { img: FADE_EDGE[id] ? fadeEdges(img, FADE_EDGE[id]) : img, src: img.src, pivot: (m && m.pivot) || DEFAULT_PIVOT[id] || [154, 614], size: (manifest && manifest.size) || img.naturalWidth, far: m && (m.far || (m.bbox ? [m.bbox[2] - 18, m.bbox[1] + 18] : undefined)), led: m && m.led, nozzleDir: m && m.nozzleDir, real: true };   // nozzleDir: 분무기 노즐이 향하는 화면 방향 (3D 아트부 매니페스트)
     else sp = placeholderTool(id);
