@@ -1655,6 +1655,9 @@
    ② 발굴·보존·엽전을 한 묶음으로 보고 HUD 가운데에 정렬 (넓은 가로 화면) */
 .screen-dig .meter__pct,
 :root[data-frames="on"] .screen-dig .meter__pct { text-align: left; min-width: 3.2em; }
+/* 사용자 지시 2026-12-03: 퍼센트 글자 뒤 빈 자리 때문에 묶음 사이가 넓어 보인다 → 자리를 글자 폭에 맞춘다. 보존 = "100%" 폭, 발굴 = "99%" 폭(100% 는 완료 순간뿐) */
+:root[data-frames="on"] .screen-dig .meter__pct { min-width: 2.4em; }
+:root[data-frames="on"] .screen-dig #hud-progress .meter__pct { min-width: 1.9em; }
 .screen-dig .meter,
 :root[data-frames="on"] .screen-dig .meter { gap: 8px; }
 @media (orientation: landscape) and (min-width: 1101px) and (min-height: 521px) {
