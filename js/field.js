@@ -3,7 +3,7 @@
 // A: 유물 높이(고정), H0: 처음 블록 높이, P: 자갈 마스크
 import { N, dmgScaleOf, breakAtOf } from './kits.js';
 import { MATERIALS } from './materials.js';
-import { compat, effectiveness, absorbOf } from './compat.js';
+import { compat, effectiveness, absorbOf, STEEL } from './compat.js';
 import { relicAbsorbOf } from './kits.js';
 import { buildVoronoi, mulberry32, valueNoise } from './noise.js';
 
@@ -45,6 +45,9 @@ export const SCRAPE_V = [320, 1800], SCRAPE_V_E = [0.3, 0.85];
 export function scrapeVcap(e) { const t = Math.max(0, Math.min(1, (e - SCRAPE_V_E[0]) / (SCRAPE_V_E[1] - SCRAPE_V_E[0]))); return SCRAPE_V[0] + (SCRAPE_V[1] - SCRAPE_V[0]) * t * t * (3 - 2 * t); }
 // 분무기의 고운 물이 깊이 스며 오래 가는 물성 (흡수하는 굳은 물성). 마를 때 soak 만큼 늦게 마른다
 const SPRAY_SOAK = new Set(['plaster', 'softplaster', 'sandstone']);
+// 긁기 속도 상한의 예외 (2026-12-03 보완): 쇠 끝 도구(정·못·칼·와이어 브러시·조각기)로 단단한 물성(사암·암석·자갈)을 긁는 것은 '맞는 도구'다.
+// 허들의 뜻은 '안 맞는 도구로 마른 채 빨리 문지르기'를 늦추는 것이므로 여기에는 상한을 걸지 않는다 (사용자 지적: 보석 키트를 못으로 긁었더니 거의 안 파임)
+const HARD_COLS = new Set(['sandstone', 'stone', 'gravel']);
 const SOAK_SLOW = 0.65;   // soak 1 일 때 마르는 속도를 이만큼 줄인다 (물컵만 부은 석고보다 오래 젖어 있다)
 // 젖어 뭉개지며 긁힌 흙이 홈 양옆 둔덕으로 밀리는 몫 (전 0.45). 2026-12-03 허들: 적신 흙이 마른 흙보다 잘 파이게 (밀려난 흙을 다시 긁느라 젖은 효율이 깎여 먹히던 문제)
 const SMEAR_PUSH = 0.28;
@@ -489,7 +492,11 @@ export class Field {
       let e = c.eff;
       res.effSum = (res.effSum || 0) + e; res.effN = (res.effN || 0) + 1; res.react = c.react;
       // 긁는 속도 포화 (2026-12-03 허들): 잘 안 드는 조합(효율 낮음)은 빨리 문질러도 겉만 미끄러진다 → 초당 깎는 양에 상한
-      if (this.scrapeV > 0 && !film) e *= Math.min(1, scrapeVcap(e) / this.scrapeV);   // 유물 위 얇은 사암·돌 막을 안전한 도구로 마무리하는 예외(QA D-01·D-02)는 그대로
+      // 상한은 '마른 채' 문지를 때만 온전히: 반쯤 마른(젖음 0.02~0.5) 축축한 칸은 젖음을 두 배로 쳐서 상한을 정한다 (2026-12-03 잔 키트: 적신 석고가 조금 마르자 바로 상한에 걸려 추천대로 해도 느리던 문제)
+      if (this.scrapeV > 0 && !film && !(STEEL.has(tool.id) && HARD_COLS.has(m.effCol || m.id))) {
+        const w = S[i4 + 2], ce = w > 0.02 && w < 0.5 ? compat(tool, m, Math.min(1, w * 2), tool.grind ? 'use' : 'drag').eff : e;
+        e *= Math.min(1, scrapeVcap(Math.max(e, ce)) / this.scrapeV);
+      }   // 유물 위 얇은 사암·돌 막을 안전한 도구로 마무리하는 예외(QA D-01·D-02)는 그대로
       // 금속 껍질은 긁기·갈기에도 한 번에 뚫리지 않는다 (QA D-08): 칸마다 누적 작업량으로 찌그러짐 → 금 → 뚫림
       if (m.id === 'metal') {
         const W = this.mwear || (this.mwear = new Float32Array(N * N));
@@ -732,7 +739,8 @@ export class Field {
       else if (a < 0.5) { w = Math.min(sp.bead, w + puff * sp.wet * k); res.bead = (res.bead || 0) + 1; }
       else {
         const h = S[i4], m = h > this.floorAt(i) + UNDER + 0.002 ? this.mats[this.matIdx(i, h)] : null;
-        const deep = m && SPRAY_SOAK.has(m.effCol || m.id);
+        // 얇은 겉 껍질(흙) 아래 본체가 석고·사암이면 고운 물이 껍질을 지나 본체까지 스민다 (2026-12-03 잔 키트: 흙 겉을 적시고 파 들어가면 석고가 금방 말라 있던 문제)
+        const deep = m && (SPRAY_SOAK.has(m.effCol || m.id) || (this.skin && m === this.mats[this.skin.mat] && SPRAY_SOAK.has(this.mats[0].effCol || this.mats[0].id)));
         w = Math.min(1, w + puff * sp.wet * k * (deep ? sp.soakBoost : 1) * a);
         if (deep) { SK[i] = Math.min(1, SK[i] + puff * sp.soak * k); res.soak = (res.soak || 0) + 1; }
       }

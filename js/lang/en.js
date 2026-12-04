@@ -262,6 +262,8 @@ export default {
   'msg.compat.weak': 'The {tool} barely works on {mat}.',
   'msg.compat.weakRec': 'The {tool} barely works on {mat}. The {rec} works better.',
   'msg.list.two': '{a} or {b}',
+  'msg.rec.tap': '{tool} (tapping)',
+  'msg.rec.drag': '{tool} (scraping)',
 
   // ── Fail reasons ──
   'msg.fail.strike': 'The relic broke under blows from the {tool}',

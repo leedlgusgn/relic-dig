@@ -265,6 +265,8 @@ export default {
   'msg.compat.weak': '{tool|으로는/로는} {mat|이/가} 잘 깨지지 않습니다.',
   'msg.compat.weakRec': '{tool|으로는/로는} 잘 안 됩니다. {mat|은/는} {rec|이/가} 더 잘 듭니다.',
   'msg.list.two': '{a|이나/나} {b}',
+  'msg.rec.tap': '콕콕 찍는 {tool}',
+  'msg.rec.drag': '긁는 {tool}',
 
   // ── 실패 사유 ──
   'msg.fail.strike': '{tool}에 맞아 유물이 깨졌습니다',

@@ -199,7 +199,7 @@ export class DigSession {
     const aw = Math.max(50, w - sL - sR), ah = Math.max(50, h - sT - sB);
     this.center = { x: sL + aw / 2, y: sT + ah / 2 };
     // 가로로 넓은 화면(PC)에서는 판을 조금 작게 놓아 배경이 더 보이게 한다 (사용자 지시 2026-12-03 "확대돼 보여" → 줄이기). 세로·좁은 화면은 그대로
-    const fill = aw > ah * 1.15 ? 0.84 : 1;
+    const fill = aw > ah * 1.15 ? 0.72 : 1;
     const size = Math.min(aw / (ew + pad), ah / (eh + pad)) * 2 * fill;
     // fit: 블록(틀 포함)이 판 한 변에서 차지하는 비율 → 바닥 그림의 작업 면 안에 블록이 들어오게 하는 데 쓴다
     this.base = { size, fit: b.type === 'tray' ? 1.14 : Math.max(ew, eh) / 2 };
@@ -620,7 +620,10 @@ export class DigSession {
     let pack = [];
     if (bag) { pack = all.filter((id) => !bag.includes(id)); all = all.filter((id) => bag.includes(id)); }
     const ids = all.slice(0, 2);
-    const nameList = (list) => { const names = list.slice(0, 2).map((id) => nb(TOOLS[id].name)); return names.length > 1 ? t('msg.list.two', { a: names[0], b: names[1] }) : (names[0] || ''); };
+    // 찍기·긁기가 다 되는 도구(정·못·양끝 정)는 권하는 방식까지 붙인다: "콕콕 찍는 못" (사용자 지적 2026-12-03: 권한 못으로 긁어 거의 안 파임)
+    const modeOf = {}; for (const x of r.list) modeOf[x.id] = x.mode;
+    const toolName = (id) => { const tl = TOOLS[id], m = modeOf[id]; return tl.tap && tl.drag && (m === 'tap' || m === 'drag') ? nb(t('msg.rec.' + m, { tool: TOOLS[id].name })) : nb(TOOLS[id].name); };
+    const nameList = (list) => { const names = list.slice(0, 2).map(toolName); return names.length > 1 ? t('msg.list.two', { a: names[0], b: names[1] }) : (names[0] || ''); };
     const rec = nameList(ids);
     if (ids.length) this.recBy[matCol(mat)] = { ids, t: this.time, where };
     // 먼저 적시기 (허들 2026-12-03): 권한 첫 도구가 적시면 확 잘 드는 마른 물성. 가방에 있는 적시기 도구만

@@ -22,6 +22,6 @@
     "airscribe": {"file": "airscribe.webp", "crop": [120, 19, 621], "fill": 0.743},
     "steamer": {"file": "steamer.webp", "crop": [127, 65, 576], "fill": 0.69},
     "laser": {"file": "laser.webp", "crop": [122, 75, 577], "fill": 0.691},
-    "sprayer": {"file": "sprayer.webp", "crop": [56, 56, 657], "fill": 0.786}
+    "sprayer": {"file": "sprayer.webp", "crop": [60, 60, 647], "fill": 0.775}
   }
 }
